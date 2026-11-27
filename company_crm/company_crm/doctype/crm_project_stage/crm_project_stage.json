@@ -1,0 +1,93 @@
+{
+ "doctype": "DocType",
+ "name": "CRM Project Stage",
+ "module": "Company CRM",
+ "custom": 0,
+ "istable": 1,
+ "issingle": 0,
+ "engine": "InnoDB",
+ "editable_grid": 1,
+ "fields": [
+  {
+   "fieldname": "stage_no",
+   "fieldtype": "Int",
+   "label": "No.",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "stage_name",
+   "fieldtype": "Data",
+   "label": "Task",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "owner_user",
+   "fieldtype": "Link",
+   "label": "Owner",
+   "options": "User",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Locked\nIn Progress\nPending Approval\nClosed",
+   "default": "Locked",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "planned_days",
+   "fieldtype": "Int",
+   "label": "Planned Days",
+   "default": 1
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Start Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "due_date",
+   "fieldtype": "Date",
+   "label": "Due Date",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "completed_on",
+   "fieldtype": "Date",
+   "label": "Actual Completion",
+   "read_only": 1
+  },
+  {
+   "fieldname": "waiting_on",
+   "fieldtype": "Data",
+   "label": "Waiting On"
+  },
+  {
+   "fieldname": "completion_notes",
+   "fieldtype": "Small Text",
+   "label": "Completion Notes"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User",
+   "read_only": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 0,
+ "permissions": []
+}

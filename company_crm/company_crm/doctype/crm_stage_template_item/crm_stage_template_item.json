@@ -1,0 +1,44 @@
+{
+ "doctype": "DocType",
+ "name": "CRM Stage Template Item",
+ "module": "Company CRM",
+ "custom": 0,
+ "istable": 1,
+ "issingle": 0,
+ "engine": "InnoDB",
+ "editable_grid": 1,
+ "fields": [
+  {
+   "fieldname": "stage_no",
+   "fieldtype": "Int",
+   "label": "No.",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "stage_name",
+   "fieldtype": "Data",
+   "label": "Task",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "default_owner",
+   "fieldtype": "Link",
+   "label": "Default Owner",
+   "options": "User",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "planned_days",
+   "fieldtype": "Int",
+   "label": "Planned Days",
+   "default": 3,
+   "in_list_view": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 0,
+ "permissions": []
+}

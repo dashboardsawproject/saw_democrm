@@ -1,0 +1,80 @@
+{
+ "doctype": "DocType",
+ "name": "CRM Settings",
+ "module": "Company CRM",
+ "custom": 0,
+ "istable": 0,
+ "issingle": 1,
+ "engine": "InnoDB",
+ "editable_grid": 0,
+ "fields": [
+  {
+   "fieldname": "stage_section",
+   "fieldtype": "Section Break",
+   "label": "11-Stage Template"
+  },
+  {
+   "fieldname": "stage_template",
+   "fieldtype": "Table",
+   "label": "Stages",
+   "options": "CRM Stage Template Item"
+  },
+  {
+   "fieldname": "rules_section",
+   "fieldtype": "Section Break",
+   "label": "Health Rules"
+  },
+  {
+   "fieldname": "stuck_multiplier",
+   "fieldtype": "Float",
+   "label": "Stuck when days > planned x",
+   "default": "2",
+   "description": "Within planned days = On Track; above planned but below this multiple = At Risk; above = Stuck."
+  },
+  {
+   "fieldname": "mail_section",
+   "fieldtype": "Section Break",
+   "label": "Closure Email Recipients"
+  },
+  {
+   "fieldname": "notify_lead",
+   "fieldtype": "Check",
+   "label": "Project Lead",
+   "default": "1"
+  },
+  {
+   "fieldname": "notify_account_manager",
+   "fieldtype": "Check",
+   "label": "Account Manager",
+   "default": "1"
+  },
+  {
+   "fieldname": "notify_implementor",
+   "fieldtype": "Check",
+   "label": "Implementor",
+   "default": "1"
+  },
+  {
+   "fieldname": "notify_developer",
+   "fieldtype": "Check",
+   "label": "Developer",
+   "default": "1"
+  },
+  {
+   "fieldname": "notify_stage_owner",
+   "fieldtype": "Check",
+   "label": "Task Owner",
+   "default": "0"
+  },
+  {
+   "fieldname": "management_emails",
+   "fieldtype": "Small Text",
+   "label": "Management Emails (comma separated)",
+   "description": "e.g. Sandeep ji's email address"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 1,
+ "permissions": null
+}

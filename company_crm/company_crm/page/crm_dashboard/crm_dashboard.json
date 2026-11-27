@@ -1,0 +1,6 @@
+{
+ "doctype": "Page", "name": "crm-dashboard", "page_name": "crm-dashboard",
+ "title": "Project Dashboard", "module": "Company CRM", "standard": "Yes",
+ "roles": [{"role": "System Manager"}, {"role": "Project Manager"}, {"role": "Management"},
+           {"role": "Account Manager"}, {"role": "Implementor"}, {"role": "Developer"}, {"role": "Support Team"}]
+}
