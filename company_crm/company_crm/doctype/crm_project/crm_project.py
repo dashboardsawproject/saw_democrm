@@ -305,7 +305,7 @@ def recalculate(name):
 
 
 def refresh_all_health():
-    """Daily job: re-evaluate day counts and status for every open project."""
-    for name in frappe.get_all("CRM Project", filters={"status": ["!=", "Completed"]}, pluck="name", page_length=10000):
+    """Daily job: refresh health and payment due status for every project, including completed ones."""
+    for name in frappe.get_all("CRM Project", pluck="name", page_length=10000):
         recalculate(name)
     frappe.db.commit()
