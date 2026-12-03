@@ -12,6 +12,9 @@
 - Permission-aware Customer directory using ERPNext Customer
 - Permission-aware Employee directory using ERPNext Employee
 - Customer/Employee navigation from the CRM dashboard
+- Payment tracking, customer signoff, support handover fields and finance field-level permissions
+- Operational CRM reports with CSV export
+- Manager-only CSV Import Centre for Customers and CRM Projects with preview, row validation, duplicate skipping, no-overwrite behavior and explicit confirmation
 - GitHub Actions static validation
 
 ## Verification status
@@ -24,4 +27,4 @@
 1. Complete Reports, payment tracking, signoff and support handover.
 2. Build CSV/Excel import centre.
 3. Plan Vtiger migration/integration as a later phase.
-4. Perform a controlled Frappe v16 site test only after code review and explicit approval for installation.
+4. Add XLSX/Excel support and later assess Vtiger migration/integration requirements.\n5. Perform a controlled Frappe v16 site test only after code review and explicit approval for installation.
