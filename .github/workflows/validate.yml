@@ -24,20 +24,78 @@ jobs:
       - name: Check Python syntax
         run: python -m compileall -q company_crm
 
-      - name: Validate JSON files
+      - name: Validate DocType JSON and required app structure
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
 
-          files = list(Path("company_crm").rglob("*.json"))
-          if not files:
-              raise SystemExit("No JSON files found")
-          for path in files:
-              with path.open(encoding="utf-8") as file:
-                  json.load(file)
+          root = Path("company_crm")
+          json_files = sorted(root.rglob("*.json"))
+          if not json_files:
+              raise SystemExit("No DocType/page JSON files found")
+
+          parsed = {}
+          for path in json_files:
+              with path.open(encoding="utf-8") as stream:
+                  parsed[path] = json.load(stream)
               print(f"Valid JSON: {path}")
-          print(f"Validated {len(files)} JSON files.")
+
+          required = {
+              "crm_project.json": "CRM Project",
+              "crm_project_stage.json": "CRM Project Stage",
+              "crm_settings.json": "CRM Settings",
+              "crm_notification_log.json": "CRM Notification Log",
+              "crm_stage_template_item.json": "CRM Stage Template Item",
+              "crm_dashboard.json": None,
+          }
+          for filename, expected_name in required.items():
+              matches = [data for path, data in parsed.items() if path.name == filename]
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected exactly one {filename}, found {len(matches)}")
+              if expected_name and matches[0].get("name") != expected_name:
+                  raise SystemExit(f"{filename} must define {expected_name}")
+
+          project = next(data for path, data in parsed.items() if path.name == "crm_project.json")
+          fields = {field.get("fieldname") for field in project.get("fields", [])}
+          if not {"customer", "project_name", "stages", "is_demo", "handover_date"} <= fields:
+              raise SystemExit("CRM Project is missing one or more required fields")
+
+          stage = next(data for path, data in parsed.items() if path.name == "crm_project_stage.json")
+          stage_fields = {field.get("fieldname") for field in stage.get("fields", [])}
+          if not {"stage_no", "stage_name", "status", "owner_user", "planned_days", "due_date"} <= stage_fields:
+              raise SystemExit("CRM Project Stage is missing required workflow fields")
+
+          print(f"Validated {len(json_files)} JSON files and required DocTypes.")
+          PY
+
+      - name: Validate 11-stage template and demo-data isolation
+        run: |
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+
+          install = ast.parse(Path("company_crm/install.py").read_text(encoding="utf-8"))
+          stages = None
+          for node in install.body:
+              if isinstance(node, ast.Assign) and any(
+                  isinstance(target, ast.Name) and target.id == "DEFAULT_STAGES"
+                  for target in node.targets
+              ):
+                  stages = ast.literal_eval(node.value)
+          if stages is None or len(stages) != 11:
+              raise SystemExit("DEFAULT_STAGES must contain exactly 11 stages")
+          expected_first = "Excel Reading"
+          expected_last = "Support Desk Handover"
+          if stages[0][0] != expected_first or stages[-1][0] != expected_last:
+              raise SystemExit("The first or last workflow stage does not match the approved sequence")
+
+          demo = Path("company_crm/sample_data.py").read_text(encoding="utf-8")
+          if 'DEMO_PREFIX = "DEMO - "' not in demo or "SAMPLE/DEMO customer created by Company CRM." not in demo:
+              raise SystemExit("Demo customer isolation marker is missing")
+          if 'frappe.db.get_value("Customer", {"customer_name": name})' in demo:
+              raise SystemExit("Demo loader must not reuse unprefixed Customer records")
+          print("Validated 11-stage template and demo-customer isolation.")
           PY
 
       - name: Check JavaScript syntax
@@ -45,3 +103,10 @@ jobs:
           find company_crm -name "*.js" -print0 | while IFS= read -r -d '' file; do
             node --check "$file"
           done
+
+      - name: Ensure generated Python cache files are not committed
+        run: |
+          if find company_crm -type f \( -name "*.pyc" -o -name "*.pyo" \) | grep -q .; then
+            echo "Generated Python cache files found."
+            exit 1
+          fi
