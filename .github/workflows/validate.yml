@@ -60,6 +60,7 @@ jobs:
               "crm_dashboard.json": None,
               "crm_customers.json": None,
               "crm_employees.json": None,
+              "crm_reports.json": None,
           }
           for filename, expected_name in required.items():
               matches = [data for path, data in parsed.items() if path.name == filename]
@@ -95,6 +96,8 @@ jobs:
               raise SystemExit("ERPNext-backed customer directory APIs are missing")
           if "def get_employee_directory(" not in api or "def get_employee_detail(" not in api:
               raise SystemExit("ERPNext-backed employee directory APIs are missing")
+          if "def get_crm_report(" not in api:
+              raise SystemExit("Operational CRM reports API is missing")
           if 'doc.check_permission("read")' not in api[api.find("def get_customer_detail"):]:
               raise SystemExit("Customer detail API must enforce document read permissions")
           for path in root.rglob("*.py"):
