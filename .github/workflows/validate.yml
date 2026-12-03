@@ -95,10 +95,21 @@ jobs:
                   stages = ast.literal_eval(node.value)
           if stages is None or len(stages) != 11:
               raise SystemExit("DEFAULT_STAGES must contain exactly 11 stages")
-          expected_first = "Excel Reading"
-          expected_last = "Support Desk Handover"
-          if stages[0][0] != expected_first or stages[-1][0] != expected_last:
-              raise SystemExit("The first or last workflow stage does not match the approved sequence")
+          expected = [
+              "Excel Reading",
+              "Development",
+              "Internal Testing",
+              "Customer Deployment in UAT",
+              "Training",
+              "Closure",
+              "Signoff",
+              "Payment Collection",
+              "Final TDL Deployment",
+              "Project User Manual",
+              "Support Desk Handover",
+          ]
+          if [name for name, _days in stages] != expected:
+              raise SystemExit("The 11 workflow stages do not match the approved order")
 
           demo = Path("company_crm/sample_data.py").read_text(encoding="utf-8")
           if 'DEMO_PREFIX = "DEMO - "' not in demo or "SAMPLE/DEMO customer created by Company CRM." not in demo:
