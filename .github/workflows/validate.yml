@@ -61,6 +61,7 @@ jobs:
               "crm_customers.json": None,
               "crm_employees.json": None,
               "crm_reports.json": None,
+              "crm_import_centre.json": None,
           }
           for filename, expected_name in required.items():
               matches = [data for path, data in parsed.items() if path.name == filename]
@@ -124,6 +125,10 @@ jobs:
               raise SystemExit("Financial fields must be restricted to permission level 1")
           if "def get_crm_report(" not in api or "Payment Follow-up" not in api:
               raise SystemExit("Payment and operational CRM reports are missing")
+          if "def preview_csv_import(" not in api or "def import_csv_records(" not in api:
+              raise SystemExit("Safe CSV preview/import APIs are missing")
+          if "Matching record already exists; it will not be overwritten." not in api:
+              raise SystemExit("CSV import must protect existing records from overwrite")
           print("Validated server-managed field protection, fixed workflow, permission checks and Frappe v16 query patterns.")
           PY
 
