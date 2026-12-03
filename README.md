@@ -33,13 +33,14 @@
 - Operational reports for project status, active/completed/delayed work, stage-wise progress, employee workload, payment follow-up, pending signoff and support handover
 - CSV export from the CRM Reports page
 - Daily recalculation refreshes payment overdue status as well as project health
-- Manager-only CSV Import Centre for ERPNext Customers and CRM Projects
-- CSV preview validates required fields, existing references, dates, priorities and duplicate rows before any insert
+- Manager-only CSV and Excel (.xlsx) Import Centre for ERPNext Customers and CRM Projects
+- CSV/XLSX preview validates required fields, existing references, dates, priorities and duplicate rows before any insert (first worksheet for XLSX)
 - Explicit confirmation required; existing records are skipped and never overwritten; 500-row / 2 MB limits
+- XLSX support uses the declared openpyxl dependency; download the CSV template and open/save it in Excel if a template is needed
 - CRM Settings now validates the fixed 11-stage sequence; project detail hides notification log details from users without permission
 
 ## Still not built / not verified
-- XLSX/Excel import support and later Vtiger migration/integration
+- Vtiger migration/integration (requires Vtiger export/API access and field mapping)
 - Employee/customer assignment administration beyond standard ERPNext forms
 - Full Frappe Cloud install, migration, browser, permission and end-to-end tests
 
