@@ -14,11 +14,11 @@
 - Customer/Employee navigation from the CRM dashboard
 - Payment tracking, customer signoff, support handover fields and finance field-level permissions
 - Operational CRM reports with CSV export
-- Manager-only CSV Import Centre for Customers and CRM Projects with preview, row validation, duplicate skipping, no-overwrite behavior and explicit confirmation
+- Manager-only CSV and XLSX Import Centre for Customers and CRM Projects with preview, row validation, duplicate skipping, no-overwrite behavior and explicit confirmation
 - GitHub Actions static validation
 
 ## Verification status
-- Latest GitHub Actions run: pending at the time of this handoff update.
+- Latest GitHub Actions run: to be checked after the XLSX commits.
 - Static checks cover Python syntax, JSON structure, JavaScript syntax, selected permission safeguards and demo-data isolation.
 - Not yet verified on a Frappe v16 runtime: app installation, migration, Desk routes, native Customer/Employee permissions, CRUD, project assignment counts or end-to-end workflow.
 - Customer and Employee pages rely on the signed-in user's existing ERPNext read permissions. Create/edit actions open the standard ERPNext forms and rely on native create/write permissions.
