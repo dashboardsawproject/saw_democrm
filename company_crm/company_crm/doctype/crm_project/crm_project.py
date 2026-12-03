@@ -154,19 +154,20 @@ class CRMProject(Document):
             self.handover_by = user
 
     # ---------- payment validation and derived balance ----------
-    def calculate_payment(self):
+    def calculate_payment(self, validate=True):
         amount = round(float(self.invoice_amount or 0), 2)
         received = round(float(self.amount_received or 0), 2)
-        if amount < 0 or received < 0:
-            frappe.throw(_("Invoice amount and amount received cannot be negative."))
-        if received > amount:
-            frappe.throw(_("Amount received cannot exceed the invoice amount."))
-        if amount > 0 and not self.currency:
-            frappe.throw(_("Select a currency for the invoice amount."))
-        if amount > 0 and not (self.invoice_ref or "").strip():
-            frappe.throw(_("Enter the invoice reference when an invoice amount is recorded."))
-        if self.signoff_status == "Signed" and not self.signoff_date:
-            frappe.throw(_("Enter the signoff date when the signoff status is Signed."))
+        if validate:
+            if amount < 0 or received < 0:
+                frappe.throw(_("Invoice amount and amount received cannot be negative."))
+            if received > amount:
+                frappe.throw(_("Amount received cannot exceed the invoice amount."))
+            if amount > 0 and not self.currency:
+                frappe.throw(_("Select a currency for the invoice amount."))
+            if amount > 0 and not (self.invoice_ref or "").strip():
+                frappe.throw(_("Enter the invoice reference when an invoice amount is recorded."))
+            if self.signoff_status == "Signed" and not self.signoff_date:
+                frappe.throw(_("Enter the signoff date when the signoff status is Signed."))
 
         self.outstanding_amount = round(amount - received, 2)
         if amount <= 0:
@@ -297,8 +298,9 @@ HEALTH_FIELDS = ("status", "current_stage", "days_in_stage", "expected_days", "d
 def recalculate(name):
     """Re-evaluate one project from its real stage rows/dates and store the result."""
     doc = frappe.get_doc("CRM Project", name)
+    doc.calculate_payment(validate=False)
     doc.calculate_health()
-    for f in HEALTH_FIELDS:
+    for f in (*HEALTH_FIELDS, "outstanding_amount", "payment_status"):
         frappe.db.set_value("CRM Project", name, f, doc.get(f), update_modified=False)
 
 
