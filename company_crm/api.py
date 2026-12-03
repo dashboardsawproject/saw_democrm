@@ -49,7 +49,7 @@ def get_dashboard():
         fields=["name", "project_name", "customer", "current_stage", "days_in_stage", "expected_days", "status",
                 "progress", "current_owner", "current_owner_name", "waiting_on", "expected_completion",
                 "priority", "is_demo"],
-        order_by="modified desc", limit_page_length=1000,
+        order_by="modified desc", page_length=1000,
     )
     stages = _stage_rows([r.name for r in rows])
     for r in rows:
@@ -81,12 +81,12 @@ def get_project_detail(project):
     cur = next((r for r in stages if r.status in ("In Progress", "Pending Approval")), None)
     locked = [r for r in stages if r.status == "Locked"]
     log = frappe.get_all("CRM Notification Log", filters={"project": project},
-                         fields=["stage_no", "status", "sent_on", "error"], order_by="sent_on desc", limit=1)
+                         fields=["stage_no", "status", "sent_on", "error"], order_by="sent_on desc", page_length=1)
     history = frappe.get_all("Comment", filters={"reference_doctype": "CRM Project", "reference_name": project,
                                                  "comment_type": ["in", ["Comment", "Info"]]},
-                             fields=["content", "creation"], order_by="creation desc", limit=15)
+                             fields=["content", "creation"], order_by="creation desc", page_length=15)
     version = frappe.get_all("Version", filters={"ref_doctype": "CRM Project", "docname": project},
-                             fields=["creation"], order_by="creation desc", limit=1)
+                             fields=["creation"], order_by="creation desc", page_length=1)
     def owner(r):
         return (frappe.db.get_value("User", r.owner_user, "full_name") if r.owner_user else None) or r.get("owner_name")
     tasks = []
@@ -123,11 +123,11 @@ def get_delayed_projects():
         "CRM Project", filters={"status": ["in", ["At Risk", "Stuck"]]},
         fields=["name", "project_name", "customer", "current_stage", "delay_days", "expected_days",
                 "days_in_stage", "current_owner", "delay_reason", "waiting_on", "last_notification", "status"],
-        order_by="delay_days desc",
+        order_by="delay_days desc", page_length=1000,
     )
     for r in rows:
         stages = frappe.get_all("CRM Project Stage", filters={"parent": r.name},
-                                fields=["stage_no", "stage_name", "status"], order_by="stage_no",
+                                fields=["stage_no", "stage_name", "status"], order_by="stage_no", page_length=20,
                                 parent_doctype="CRM Project")
         cur = next((s for s in stages if s.status != "Closed"), None)
         nxt = next((s for s in stages if cur and s.stage_no == cur.stage_no + 1), None)
@@ -139,7 +139,7 @@ def get_delayed_projects():
 def get_my_tasks():
     """Return active tasks only from projects the current user is allowed to read."""
     user = frappe.session.user
-    visible_projects = frappe.get_list("CRM Project", fields=["name"], limit_page_length=0)
+    visible_projects = frappe.get_list("CRM Project", fields=["name"], page_length=10000)
     project_names = [row.name for row in visible_projects]
     if not project_names:
         return []
@@ -148,5 +148,5 @@ def get_my_tasks():
         filters={"parent": ["in", project_names], "owner_user": user,
                  "status": ["in", ["In Progress", "Pending Approval"]]},
         fields=["parent", "stage_no", "stage_name", "status", "start_date", "due_date"],
-        order_by="due_date asc", parent_doctype="CRM Project",
+        order_by="due_date asc", page_length=10000, parent_doctype="CRM Project",
     )
