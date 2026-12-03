@@ -77,6 +77,26 @@ jobs:
               raise SystemExit("CRM Project Stage is missing required workflow fields")
 
           print(f"Validated {len(json_files)} JSON files and required DocTypes.")
+
+          controller = (root / "company_crm/doctype/crm_project/crm_project.py").read_text(encoding="utf-8")
+          required_system_fields = {
+              "status", "current_stage", "current_owner", "progress", "delay_days",
+              "handover_date", "handover_by", "last_notification", "is_demo",
+          }
+          if "SYSTEM_FIELDS" not in controller or not all(f'"{field}"' in controller for field in required_system_fields):
+              raise SystemExit("Server-managed project fields are not fully protected")
+
+          api = (root / "api.py").read_text(encoding="utf-8")
+          if "def get_stage_template()" not in api or "page_length=10000" not in api:
+              raise SystemExit("Stage-template API or complete stage retrieval is missing")
+          for path in root.rglob("*.py"):
+              if "limit_page_length=" in path.read_text(encoding="utf-8"):
+                  raise SystemExit(f"Legacy pagination argument found in {path}")
+
+          form_js = (root / "company_crm/doctype/crm_project/crm_project.js").read_text(encoding="utf-8")
+          if 'frappe.db.get_doc("CRM Settings")' in form_js:
+              raise SystemExit("Project form must load singleton settings through the server API")
+          print("Validated server-managed field protection and Frappe v16 query patterns.")
           PY
 
       - name: Validate 11-stage template and demo-data isolation
