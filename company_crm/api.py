@@ -1,4 +1,5 @@
 import frappe
+from frappe.utils import getdate, today
 
 
 SEG_CURRENT = {"Stuck": "red", "At Risk": "amber"}
@@ -446,9 +447,11 @@ def _parse_import_csv(csv_text):
         frappe.throw("The CSV contains duplicate column headings.")
     rows = []
     for index, raw in enumerate(reader, start=2):
-        if index > 502:
+        if index > 501:
             frappe.throw("A maximum of 500 data rows can be imported at a time.")
-        rows.append({headers[i]: (value or "").strip() for i, value in enumerate(raw.values()) if i < len(headers)})
+        if not any(str(value or "").strip() for value in raw.values() if value is not None):
+            continue
+        rows.append({headers[i]: (raw.get(reader.fieldnames[i]) or "").strip() for i in range(len(headers))})
     return headers, rows
 
 
