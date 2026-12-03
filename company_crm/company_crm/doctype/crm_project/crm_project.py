@@ -10,10 +10,10 @@ ALLOWED_MOVES = {
     ("Pending Approval", "In Progress"),   # authorised person sends back
 }
 HEADER_FIELDS = ["customer", "project_name", "description", "scope", "project_lead", "account_manager",
-                 "implementor", "developer", "start_date", "expected_completion", "priority", "notes", "delay_reason"]
+                 "implementor", "developer", "start_date", "expected_completion", "priority", "notes", "delay_reason",\n                 "currency", "invoice_ref", "invoice_date", "invoice_amount", "amount_received",\n                 "payment_due_date", "payment_follow_up_date", "payment_notes", "signoff_status",\n                 "signoff_date", "signoff_customer_rep", "signoff_attachment", "signoff_comments",\n                 "handover_team", "handover_summary", "deployment_details", "known_issues",\n                 "pending_items", "support_contact", "handover_document", "handover_confirmed"]
 SYSTEM_FIELDS = ["status", "current_stage", "current_owner", "current_owner_name", "progress", "days_in_stage",
                  "expected_days", "delay_days", "health_reason", "waiting_on", "handover_date", "handover_by",
-                 "last_notification", "is_demo"]
+                 "last_notification", "is_demo", "outstanding_amount", "payment_status"]
 LOCKED_STAGE_FIELDS = ["stage_no", "stage_name"]
 EDITABLE_BY_OWNER = ["completion_notes", "waiting_on"]
 ADMIN_STAGE_FIELDS = ["owner_user", "owner_name", "due_date", "planned_days"]
@@ -59,7 +59,7 @@ class CRMProject(Document):
     def validate(self):
         if not self.is_new():
             self.enforce_workflow()
-        self.calculate_health()
+        self.calculate_payment()\n        self.calculate_health()
 
     # ---------- strict server-side workflow ----------
     def enforce_workflow(self):
@@ -146,6 +146,33 @@ class CRMProject(Document):
         if self.stages and all(r.status == "Closed" for r in self.stages) and not self.handover_date:
             self.handover_date = today()
             self.handover_by = user
+
+    # ---------- payment validation and derived balance ----------
+    def calculate_payment(self):
+        amount = round(float(self.invoice_amount or 0), 2)
+        received = round(float(self.amount_received or 0), 2)
+        if amount < 0 or received < 0:
+            frappe.throw(_("Invoice amount and amount received cannot be negative."))
+        if received > amount:
+            frappe.throw(_("Amount received cannot exceed the invoice amount."))
+        if amount > 0 and not self.currency:
+            frappe.throw(_("Select a currency for the invoice amount."))
+        if amount > 0 and not (self.invoice_ref or "").strip():
+            frappe.throw(_("Enter the invoice reference when an invoice amount is recorded."))
+        if self.signoff_status == "Signed" and not self.signoff_date:
+            frappe.throw(_("Enter the signoff date when the signoff status is Signed."))
+
+        self.outstanding_amount = round(amount - received, 2)
+        if amount <= 0:
+            self.payment_status = "Not Invoiced"
+        elif self.outstanding_amount <= 0:
+            self.payment_status = "Paid"
+        elif received > 0:
+            self.payment_status = "Partially Paid"
+        elif self.payment_due_date and getdate(self.payment_due_date) < getdate(today()):
+            self.payment_status = "Overdue"
+        else:
+            self.payment_status = "Pending"
 
     # ---------- health ----------
     def calculate_health(self):
