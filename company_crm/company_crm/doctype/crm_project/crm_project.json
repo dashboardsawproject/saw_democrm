@@ -204,24 +204,28 @@
     {
       "fieldname": "invoice_ref",
       "fieldtype": "Data",
-      "label": "Invoice Reference"
+      "label": "Invoice Reference",
+      "permlevel": 1
     },
     {
       "fieldname": "invoice_date",
       "fieldtype": "Date",
-      "label": "Invoice Date"
+      "label": "Invoice Date",
+      "permlevel": 1
     },
     {
       "fieldname": "currency",
       "fieldtype": "Link",
       "label": "Currency",
-      "options": "Currency"
+      "options": "Currency",
+      "permlevel": 1
     },
     {
       "fieldname": "invoice_amount",
       "fieldtype": "Currency",
       "label": "Invoice Amount",
-      "options": "currency"
+      "options": "currency",
+      "permlevel": 1
     },
     {
       "fieldname": "payment_col",
@@ -232,24 +236,28 @@
       "fieldname": "amount_received",
       "fieldtype": "Currency",
       "label": "Amount Received",
-      "options": "currency"
+      "options": "currency",
+      "permlevel": 1
     },
     {
       "fieldname": "outstanding_amount",
       "fieldtype": "Currency",
       "label": "Outstanding Amount",
       "options": "currency",
-      "read_only": 1
+      "read_only": 1,
+      "permlevel": 1
     },
     {
       "fieldname": "payment_due_date",
       "fieldtype": "Date",
-      "label": "Payment Due Date"
+      "label": "Payment Due Date",
+      "permlevel": 1
     },
     {
       "fieldname": "payment_follow_up_date",
       "fieldtype": "Date",
-      "label": "Next Follow-up Date"
+      "label": "Next Follow-up Date",
+      "permlevel": 1
     },
     {
       "fieldname": "payment_status",
@@ -259,12 +267,14 @@
       "default": "Not Invoiced",
       "read_only": 1,
       "in_list_view": 0,
-      "in_standard_filter": 1
+      "in_standard_filter": 1,
+      "permlevel": 1
     },
     {
       "fieldname": "payment_notes",
       "fieldtype": "Small Text",
-      "label": "Payment Follow-up Notes"
+      "label": "Payment Follow-up Notes",
+      "permlevel": 1
     },
     {
       "fieldname": "signoff_section",
@@ -423,6 +433,28 @@
       "role": "Support Team",
       "read": 1,
       "report": 1
+    },
+    {
+      "role": "System Manager",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1
+    },
+    {
+      "role": "Project Manager",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1
+    },
+    {
+      "role": "Management",
+      "permlevel": 1,
+      "read": 1
+    },
+    {
+      "role": "Account Manager",
+      "permlevel": 1,
+      "read": 1
     }
   ],
   "autoname": "format:PRJ-{#####}",
