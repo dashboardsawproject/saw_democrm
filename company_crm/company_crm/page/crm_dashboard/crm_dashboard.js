@@ -117,6 +117,26 @@ class CRMDashboard {
               <div><span>${__("Last activity")}</span>${esc(p.last_activity ? p.last_activity.slice(0, 16) : "-")}</div>
               <div><span>${__("Next available task")}</span>${esc(p.next_task || "-")}</div>
               <div><span>${__("Still locked")}</span>${p.locked.length ? esc(p.locked.join(", ")) : "-"}</div></div></div>`}
+          <div class="crm-box" style="margin-top:12px"><b>${__("Payment Tracking")}</b>
+            <div class="crm-kv"><div><span>${__("Invoice")}</span>${esc(p.invoice_ref || "-")}</div>
+              <div><span>${__("Payment Status")}</span>${esc(p.payment_status || "Not Invoiced")}</div>
+              <div><span>${__("Invoice Amount")}</span>${esc(p.currency || "")} ${esc(p.invoice_amount || 0)}</div>
+              <div><span>${__("Received")}</span>${esc(p.currency || "")} ${esc(p.amount_received || 0)}</div>
+              <div><span>${__("Outstanding")}</span>${esc(p.currency || "")} ${esc(p.outstanding_amount || 0)}</div>
+              <div><span>${__("Due / Follow-up")}</span>${esc(p.payment_due_date || "-")} / ${esc(p.payment_follow_up_date || "-")}</div>
+              <div><span>${__("Notes")}</span>${esc(p.payment_notes || "-")}</div></div>
+            <div style="margin-top:8px"><b>${__("Customer Signoff")}</b></div>
+            <div class="crm-kv"><div><span>${__("Status / Date")}</span>${esc(p.signoff_status || "Not Requested")} / ${esc(p.signoff_date || "-")}</div>
+              <div><span>${__("Customer Representative")}</span>${esc(p.signoff_customer_rep || "-")}</div>
+              <div><span>${__("Comments")}</span>${esc(p.signoff_comments || "-")}</div></div>
+            <div style="margin-top:8px"><b>${__("Support Handover")}</b></div>
+            <div class="crm-kv"><div><span>${__("Handover Date")}</span>${esc(p.handover_date || "-")}</div>
+              <div><span>${__("Receiving Team")}</span>${esc(p.handover_team || "-")}</div>
+              <div><span>${__("Confirmed")}</span>${p.handover_confirmed ? __("Yes") : __("No")}</div>
+              <div><span>${__("Summary")}</span>${esc(p.handover_summary || "-")}</div>
+              <div><span>${__("Known Issues")}</span>${esc(p.known_issues || "-")}</div>
+              <div><span>${__("Pending Items")}</span>${esc(p.pending_items || "-")}</div></div>
+          </div>
           <div class="crm-box" style="margin-top:12px"><b>${__("Comments & follow-ups")}</b>${hist}</div></div></div>`);
     this.$main.find(".crm-back").on("click", () => this.load());
   }
