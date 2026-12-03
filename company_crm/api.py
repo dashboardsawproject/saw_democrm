@@ -312,3 +312,91 @@ def get_employee_detail(employee):
         "company_email": doc.company_email,
         "assignments": projects,
     }
+
+
+@frappe.whitelist()
+def get_crm_report(report_type="Project Status", search=None, start=0, page_length=500):
+    """Run a small set of permission-aware operational CRM reports."""
+    allowed = {
+        "Project Status", "Active Projects", "Completed Projects", "Delayed Projects",
+        "Payment Follow-up", "Signoff Pending", "Support Handover", "Stage-wise",
+        "Employee Workload",
+    }
+    if report_type not in allowed:
+        frappe.throw("Unsupported CRM report.")
+
+    start = max(0, min(int(start or 0), 100000))
+    page_length = max(1, min(int(page_length or 500), 1000))
+    term = str(search or "").strip()[:100]
+    finance_roles = {"System Manager", "Project Manager", "Account Manager", "Management"}
+    if report_type == "Payment Follow-up" and not (set(frappe.get_roles()) & finance_roles):
+        frappe.throw("You do not have permission to view payment follow-up reports.", frappe.PermissionError)
+
+    visible = frappe.get_list("CRM Project", fields=["name"], page_length=10000)
+    names = [row.name for row in visible]
+    if report_type in ("Stage-wise", "Employee Workload"):
+        if not names:
+            return {"columns": [], "rows": []}
+        filters = {"parent": ["in", names]}
+        if report_type == "Employee Workload":
+            filters["status"] = ["in", ["In Progress", "Pending Approval"]]
+            filters["owner_user"] = ["is", "set"]
+        stages = frappe.get_all(
+            "CRM Project Stage", filters=filters,
+            fields=["parent", "stage_no", "stage_name", "owner_user", "owner_name",
+                    "status", "start_date", "due_date", "completed_on"],
+            order_by="parent asc, stage_no asc", page_length=12000,
+            parent_doctype="CRM Project",
+        )
+        if report_type == "Stage-wise":
+            rows = []
+            for stage in stages:
+                if term and term.lower() not in (stage.parent + " " + stage.stage_name + " " +
+                                                  (stage.owner_name or "")).lower():
+                    continue
+                rows.append({
+                    "project": stage.parent, "stage_no": stage.stage_no, "stage": stage.stage_name,
+                    "owner": stage.owner_name or stage.owner_user, "status": stage.status,
+                    "start_date": stage.start_date, "due_date": stage.due_date,
+                    "completed_on": stage.completed_on,
+                })
+            columns = ["project", "stage_no", "stage", "owner", "status", "start_date", "due_date", "completed_on"]
+        else:
+            totals = {}
+            for stage in stages:
+                owner = stage.owner_name or stage.owner_user
+                if owner:
+                    totals[owner] = totals.get(owner, 0) + 1
+            rows = [{"employee_or_user": owner, "active_stage_assignments": count}
+                    for owner, count in sorted(totals.items(), key=lambda item: item[0].lower())]
+            columns = ["employee_or_user", "active_stage_assignments"]
+        return {"columns": columns, "rows": rows[start:start + page_length]}
+
+    filters = {}
+    if report_type == "Active Projects":
+        filters["status"] = ["!=", "Completed"]
+    elif report_type == "Completed Projects":
+        filters["status"] = "Completed"
+    elif report_type == "Delayed Projects":
+        filters["status"] = ["in", ["At Risk", "Stuck"]]
+    elif report_type == "Payment Follow-up":
+        filters["outstanding_amount"] = [">", 0]
+    elif report_type == "Signoff Pending":
+        filters["signoff_status"] = ["in", ["Pending", "Rejected"]]
+    elif report_type == "Support Handover":
+        filters["handover_date"] = ["is", "set"]
+
+    fields = ["name", "project_name", "customer", "project_lead", "account_manager",
+              "current_stage", "current_owner_name", "status", "progress", "expected_completion",
+              "delay_days", "priority", "signoff_status", "signoff_date", "handover_date",
+              "handover_team", "handover_confirmed"]
+    if report_type == "Payment Follow-up":
+        fields += ["invoice_ref", "currency", "invoice_amount", "amount_received",
+                   "outstanding_amount", "payment_status", "payment_due_date", "payment_follow_up_date"]
+    rows = frappe.get_list("CRM Project", filters=filters, fields=fields,
+                           order_by="modified desc", start=start, page_length=page_length)
+    if term:
+        rows = [row for row in rows if term.lower() in " ".join(
+            str(row.get(key) or "") for key in ("name", "project_name", "customer", "current_stage", "status")
+        ).lower()]
+    return {"columns": fields, "rows": rows}
