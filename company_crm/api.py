@@ -173,7 +173,7 @@ def get_customer_directory(search=None, customer_type=None, disabled=None, start
     if search:
         term = str(search).strip()[:100]
         if term:
-            filters["customer_name"] = ["like", f"%{frappe.db.escape(term, percent=False)}%"]
+            filters["customer_name"] = ["like", f"%{term}%"]
 
     rows = frappe.get_list(
         "Customer",
