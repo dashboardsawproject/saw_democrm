@@ -40,6 +40,7 @@ class CRMDashboard {
     page.add_inner_button(__("My Tasks"), () => this.my_tasks());
     page.add_inner_button(__("Customers"), () => frappe.set_route("crm-customers"));
     page.add_inner_button(__("Employees"), () => frappe.set_route("crm-employees"));
+    page.add_inner_button(__("Reports"), () => frappe.set_route("crm-reports"));
     this.search = page.add_field({ fieldname: "q", label: __("Search"), fieldtype: "Data",
       change: () => { this.q = (this.search.get_value() || "").toLowerCase(); this.data && this.render(); } });
     this.load();
