@@ -33,7 +33,7 @@ class CRMImportCentre {
     const templates = {
       Customer: {
         headers: ["customer_name", "customer_type", "customer_group", "territory", "email_id", "mobile_no", "website", "tax_id"],
-        sample: ["Sample Customer Ltd", "Company", "Commercial", "All Territories", "accounts@example.com", "9000000000", "https://example.com", "GSTIN-OPTIONAL"]
+        sample: ["Sample Customer Ltd", "Company", "SELECT-EXISTING-CUSTOMER-GROUP", "SELECT-EXISTING-TERRITORY", "accounts@example.com", "9000000000", "https://example.com", "GSTIN-OPTIONAL"]
       },
       "CRM Project": {
         headers: ["customer", "project_name", "description", "start_date", "expected_completion", "priority", "notes"],
