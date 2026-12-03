@@ -6,6 +6,7 @@ app_email = "admin@example.com"
 app_license = "mit"
 required_apps = ["erpnext"]
 
+before_install = "company_crm.install.create_roles"
 after_install = "company_crm.install.after_install"
 
 permission_query_conditions = {

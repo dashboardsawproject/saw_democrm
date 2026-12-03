@@ -35,6 +35,12 @@
    "columns": 2
   },
   {
+   "fieldname": "owner_name",
+   "fieldtype": "Data",
+   "label": "Owner Name (if not a user)",
+   "description": "Display name when the owner has no ERPNext login"
+  },
+  {
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",

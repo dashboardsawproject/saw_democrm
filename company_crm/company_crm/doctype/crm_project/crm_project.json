@@ -133,6 +133,18 @@
    "read_only": 1
   },
   {
+   "fieldname": "current_owner_name",
+   "fieldtype": "Data",
+   "label": "Task Owner Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "is_demo",
+   "fieldtype": "Check",
+   "label": "SAMPLE/DEMO",
+   "read_only": 1
+  },
+  {
    "fieldname": "progress",
    "fieldtype": "Percent",
    "label": "Progress",

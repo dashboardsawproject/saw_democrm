@@ -27,7 +27,7 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Sent\nFailed",
+   "options": "Sent\nFailed\nDemo",
    "read_only": 1,
    "in_list_view": 1
   },

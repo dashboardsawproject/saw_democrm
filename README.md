@@ -15,6 +15,12 @@
 4. Site > Email Account: set up an outgoing email account. Open CRM Settings and add Sandeep ji's email.
 5. Open /app/crm-dashboard.
 
+## Added in session 2
+- Sample data loader (dashboard button for System Manager, or `bench --site SITE execute company_crm.sample_data.load`) - idempotent, labelled DEMO
+- 11-segment progress bar per project, clickable status cards, stuck-project detail view
+- Stage list pre-filled on the New Project form; duplicate project guard
+- Roles created before model sync (fixes first-install ordering risk)
+
 ## Not built yet
 Customer/Employee friendly screens, reports, Vtiger import tool, custom sidebar workspace, user guide.
 Nothing here has been run on a live Frappe site yet.

@@ -2,25 +2,110 @@ import frappe
 from frappe.utils import cint
 
 
+SEG_CURRENT = {"Stuck": "red", "At Risk": "amber"}
+
+
+def _stage_rows(names):
+    if not names:
+        return {}
+    out = {}
+    for r in frappe.get_all("CRM Project Stage", filters={"parent": ["in", names]}, order_by="stage_no asc",
+                            parent_doctype="CRM Project",
+                            fields=["parent", "name", "stage_no", "stage_name", "status", "owner_user", "owner_name",
+                                    "planned_days", "start_date", "due_date", "completed_on", "waiting_on",
+                                    "completion_notes"]):
+        out.setdefault(r.parent, []).append(r)
+    return out
+
+
+def _segments(stages, health):
+    segs = []
+    for s in stages:
+        if s.status == "Closed":
+            color = "green"
+        elif s.status in ("In Progress", "Pending Approval"):
+            color = SEG_CURRENT.get(health, "blue")
+        else:
+            color = "grey"
+        label = "Stuck" if (color == "red") else s.status
+        segs.append({"no": s.stage_no, "name": s.stage_name, "status": label, "color": color})
+    return segs
+
+
 @frappe.whitelist()
 def get_dashboard():
-    """Summary cards + project table for the management dashboard (respects user permissions)."""
+    """Summary cards + project rows with 11-segment progress (respects user permissions)."""
     rows = frappe.get_list(
         "CRM Project",
-        fields=["name", "project_name", "customer", "current_stage", "days_in_stage",
-                "status", "progress", "current_owner", "priority"],
+        fields=["name", "project_name", "customer", "current_stage", "days_in_stage", "expected_days", "status",
+                "progress", "current_owner", "current_owner_name", "waiting_on", "expected_completion",
+                "priority", "is_demo"],
         order_by="modified desc", limit_page_length=1000,
     )
+    stages = _stage_rows([r.name for r in rows])
+    for r in rows:
+        r["owner"] = r.current_owner_name or r.current_owner
+        r["segments"] = _segments(stages.get(r.name, []), r.status)
     count = lambda s: sum(1 for r in rows if r.status == s)
     cards = {
-        "total": len(rows),
-        "active": len(rows) - count("Completed"),
-        "on_track": count("On Track"),
-        "at_risk": count("At Risk"),
-        "stuck": count("Stuck"),
-        "completed": count("Completed"),
+        "total": len(rows), "active": len(rows) - count("Completed"), "on_track": count("On Track"),
+        "at_risk": count("At Risk"), "stuck": count("Stuck"), "completed": count("Completed"),
     }
-    return {"cards": cards, "projects": rows}
+    active = [r for r in rows if r.status != "Completed"]
+    by_stage, workload, by_customer = {}, {}, {}
+    for r in active:
+        by_stage[r.current_stage] = by_stage.get(r.current_stage, 0) + 1
+        if r.owner:
+            workload[r.owner] = workload.get(r.owner, 0) + 1
+    for r in rows:
+        by_customer[r.customer] = by_customer.get(r.customer, 0) + 1
+    return {"cards": cards, "projects": rows, "by_stage": by_stage, "workload": workload,
+            "by_customer": by_customer, "can_load_demo": "System Manager" in frappe.get_roles()}
+
+
+@frappe.whitelist()
+def get_project_detail(project):
+    """Everything needed to explain why a project is (not) moving."""
+    doc = frappe.get_doc("CRM Project", project)
+    doc.check_permission("read")
+    stages = sorted(doc.stages, key=lambda r: r.stage_no)
+    cur = next((r for r in stages if r.status in ("In Progress", "Pending Approval")), None)
+    locked = [r for r in stages if r.status == "Locked"]
+    log = frappe.get_all("CRM Notification Log", filters={"project": project},
+                         fields=["stage_no", "status", "sent_on", "error"], order_by="sent_on desc", limit=1)
+    history = frappe.get_all("Comment", filters={"reference_doctype": "CRM Project", "reference_name": project,
+                                                 "comment_type": ["in", ["Comment", "Info"]]},
+                             fields=["content", "creation"], order_by="creation desc", limit=15)
+    version = frappe.get_all("Version", filters={"ref_doctype": "CRM Project", "docname": project},
+                             fields=["creation"], order_by="creation desc", limit=1)
+    def owner(r):
+        return (frappe.db.get_value("User", r.owner_user, "full_name") if r.owner_user else None) or r.get("owner_name")
+    tasks = []
+    for r in stages:
+        is_cur = cur is not None and r.name == cur.name
+        display = "Closed" if r.status == "Closed" else ("Stuck" if is_cur and doc.status == "Stuck" else r.status)
+        tasks.append({"no": r.stage_no, "name": r.stage_name, "status": r.status, "display": display, "owner": owner(r),
+                      "planned_days": r.planned_days, "start_date": str(r.start_date or ""),
+                      "due_date": str(r.due_date or ""), "completed_on": str(r.completed_on or ""),
+                      "waiting_on": r.waiting_on})
+    return {"name": doc.name, "project_name": doc.project_name, "customer": doc.customer, "status": doc.status,
+            "is_demo": doc.is_demo, "progress": doc.progress, "closed": sum(1 for r in stages if r.status == "Closed"),
+            "current_no": cur.stage_no if cur else None, "current_name": cur.stage_name if cur else None,
+            "days": doc.days_in_stage, "planned": doc.expected_days, "delay_days": doc.delay_days,
+            "owner": doc.current_owner_name or doc.current_owner, "waiting_on": doc.waiting_on,
+            "delay_reason": doc.delay_reason, "health_reason": doc.health_reason,
+            "next_task": f"{locked[0].stage_no}. {locked[0].stage_name}" if locked else None,
+            "locked": [f"{r.stage_no}. {r.stage_name}" for r in locked],
+            "last_notification": log[0] if log else None,
+            "last_activity": str(version[0].creation) if version else None,
+            "history": history, "tasks": tasks}
+
+
+@frappe.whitelist()
+def load_demo_data():
+    frappe.only_for("System Manager")
+    from company_crm.sample_data import load
+    return load()
 
 
 @frappe.whitelist()
