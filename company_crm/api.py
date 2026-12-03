@@ -266,7 +266,8 @@ def get_employee_directory(search=None, department=None, status=None, start=0, p
     if project_names:
         assignments = frappe.get_all(
             "CRM Project Stage",
-            filters={"parent": ["in", project_names], "owner_user": ["is", "set"]},
+            filters={"parent": ["in", project_names], "owner_user": ["is", "set"],
+                     "status": ["in", ["In Progress", "Pending Approval"]]},
             fields=["owner_user"],
             page_length=12000,
             parent_doctype="CRM Project",
