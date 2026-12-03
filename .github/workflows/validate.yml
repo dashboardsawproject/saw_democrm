@@ -21,8 +21,18 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Check Python syntax
-        run: python -m compileall -q company_crm
+      - name: Check Python syntax without generating cache files
+        run: |
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+
+          files = sorted(Path("company_crm").rglob("*.py"))
+          for path in files:
+              ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+              print(f"Valid Python: {path}")
+          print(f"Validated {len(files)} Python files.")
+          PY
 
       - name: Validate DocType JSON and required app structure
         run: |
