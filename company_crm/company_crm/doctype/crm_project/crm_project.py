@@ -10,7 +10,8 @@ ALLOWED_MOVES = {
     ("Pending Approval", "In Progress"),   # authorised person sends back
 }
 HEADER_FIELDS = ["customer", "project_name", "description", "scope", "project_lead", "account_manager",
-                 "implementor", "developer", "start_date", "expected_completion", "priority", "notes", "delay_reason",\n                 "currency", "invoice_ref", "invoice_date", "invoice_amount", "amount_received",\n                 "payment_due_date", "payment_follow_up_date", "payment_notes", "signoff_status",\n                 "signoff_date", "signoff_customer_rep", "signoff_attachment", "signoff_comments",\n                 "handover_team", "handover_summary", "deployment_details", "known_issues",\n                 "pending_items", "support_contact", "handover_document", "handover_confirmed"]
+                 "implementor", "developer", "start_date", "expected_completion", "priority", "notes", "delay_reason",
+                 "currency", "invoice_ref", "invoice_date", "invoice_amount", "amount_received",\n                 "payment_due_date", "payment_follow_up_date", "payment_notes", "signoff_status",\n                 "signoff_date", "signoff_customer_rep", "signoff_attachment", "signoff_comments",\n                 "handover_team", "handover_summary", "deployment_details", "known_issues",\n                 "pending_items", "support_contact", "handover_document", "handover_confirmed"]
 SYSTEM_FIELDS = ["status", "current_stage", "current_owner", "current_owner_name", "progress", "days_in_stage",
                  "expected_days", "delay_days", "health_reason", "waiting_on", "handover_date", "handover_by",
                  "last_notification", "is_demo", "outstanding_amount", "payment_status"]
@@ -59,7 +60,8 @@ class CRMProject(Document):
     def validate(self):
         if not self.is_new():
             self.enforce_workflow()
-        self.calculate_payment()\n        self.calculate_health()
+        self.calculate_payment()
+        self.calculate_health()
 
     # ---------- strict server-side workflow ----------
     def enforce_workflow(self):
