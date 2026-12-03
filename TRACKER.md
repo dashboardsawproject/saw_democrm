@@ -16,7 +16,7 @@ Statuses: Not Started | In Progress | Implemented | Tested | Verified | Blocked.
 | 10 | Idempotent SAMPLE/DEMO data (12 active: 7/3/2 + 1 completed) | Implemented (session 2) | sample_data.py | Site run needed |
 | 11 | Employee directory using ERPNext Employee records; linked CRM stage workload | Implemented | api.py, crm_employees page | Uses standard Employee forms; native Employee permissions and site testing required |
 | 12 | Customer directory using ERPNext Customer records; linked CRM project history | Implemented | api.py, crm_customers page | Uses standard Customer forms; native Customer permissions and site testing required |
-| 13 | Reports, payment/signoff tracking | Not Started | - | |
-| 14 | CSV/Excel import, Vtiger | Not Started | - | |
+| 13 | Payment tracking, balance validation, signoff and support handover fields | Implemented | CRM Project DocType, crm_project.py, api.py | Finance fields permission level 1; site workflow and accounting review required |\n| 14 | Operational reports (status, delayed, stage-wise, workload, payment, signoff, handover) + CSV export | Implemented | api.get_crm_report, crm_reports page | Static CI only; site permission and export testing required |
+| 15 | CSV/Excel import, Vtiger | Not Started | - | |
 
 Notes: demo notification rows have status "Demo" (no email sent). Stage owners in demo data are fictional names (owner_name field), no logins created. Customer and Employee directories reuse ERPNext standard records and do not create duplicate CRM master records. GitHub CI checks syntax, JSON, page scripts and selected static safeguards; it is not an ERPNext runtime test.
