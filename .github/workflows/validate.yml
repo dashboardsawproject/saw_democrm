@@ -125,8 +125,17 @@ jobs:
               raise SystemExit("Financial fields must be restricted to permission level 1")
           if "def get_crm_report(" not in api or "Payment Follow-up" not in api:
               raise SystemExit("Payment and operational CRM reports are missing")
-          if "def preview_csv_import(" not in api or "def import_csv_records(" not in api:
-              raise SystemExit("Safe CSV preview/import APIs are missing")
+          if not all(name in api for name in (
+              "def preview_csv_import(", "def import_csv_records(",
+              "def preview_excel_import(", "def import_excel_records(",
+              "def _parse_import_xlsx(", "def _create_import_records(",
+          )):
+              raise SystemExit("Safe CSV/XLSX preview and import APIs are missing")
+          if "openpyxl>=3.1,<4" not in Path("pyproject.toml").read_text(encoding="utf-8"):
+              raise SystemExit("XLSX reader dependency is not declared")
+          import_ui = (root / "company_crm/page/crm_import_centre/crm_import_centre.js").read_text(encoding="utf-8")
+          if ".xlsx" not in import_ui or "preview_excel_import" not in import_ui or "import_excel_records" not in import_ui:
+              raise SystemExit("Import Centre does not expose the XLSX workflow")
           if "Matching record already exists; it will not be overwritten." not in api:
               raise SystemExit("CSV import must protect existing records from overwrite")
           print("Validated server-managed field protection, fixed workflow, permission checks and Frappe v16 query patterns.")
