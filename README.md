@@ -21,6 +21,18 @@
 - Stage list pre-filled on the New Project form; duplicate project guard
 - Roles created before model sync (fixes first-install ordering risk)
 
-## Not built yet
-Customer/Employee friendly screens, reports, Vtiger import tool, custom sidebar workspace, user guide.
-Nothing here has been run on a live Frappe site yet.
+## Added in session 3
+- Customer directory reusing ERPNext Customer records, with search, type filter, linked CRM project counts and project history
+- Employee directory reusing ERPNext Employee records, with search, status filter and active CRM stage-assignment workload
+- Both directories open the standard ERPNext master form for create/edit; no parallel customer or employee master data is created
+- Dashboard navigation to Customers and Employees
+- Customer and Employee APIs check native ERPNext read permissions and CRM project visibility
+- CRM Settings now validates the fixed 11-stage sequence; project detail hides notification log details from users without permission
+
+## Still not built / not verified
+- Reports, payment tracking, customer signoff and detailed support handover
+- CSV/Excel import centre and later Vtiger migration/integration
+- Employee/customer assignment administration beyond standard ERPNext forms
+- Full Frappe Cloud install, migration, browser, permission and end-to-end tests
+
+GitHub Actions checks syntax, JSON structure, JavaScript syntax and selected static safeguards. These are not a substitute for running the app on a Frappe v16 site.
