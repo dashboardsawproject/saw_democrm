@@ -34,6 +34,11 @@ jobs:
           print(f"Validated {len(files)} Python files.")
           PY
 
+      - name: Test XLSX parser with generated workbooks
+        run: |
+          python -m pip install "openpyxl>=3.1,<4"
+          python -m unittest discover -s tests -v
+
       - name: Validate DocType JSON and required app structure
         run: |
           python - <<'PY'
