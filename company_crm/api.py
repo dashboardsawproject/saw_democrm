@@ -19,7 +19,7 @@ def _stage_rows(names):
         return {}
     out = {}
     for r in frappe.get_all("CRM Project Stage", filters={"parent": ["in", names]}, order_by="stage_no asc",
-                            parent_doctype="CRM Project", page_length=10000,
+                            parent_doctype="CRM Project", page_length=12000,
                             fields=["parent", "name", "stage_no", "stage_name", "status", "owner_user", "owner_name",
                                     "planned_days", "start_date", "due_date", "completed_on", "waiting_on",
                                     "completion_notes"]):
