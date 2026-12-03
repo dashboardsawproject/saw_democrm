@@ -217,7 +217,7 @@ def _recipients(doc, stage_row):
         if email and "@" in email:
             recipients.add(email.strip())
 
-    for address in (settings.management_emails or "").replace("\\n", ",").split(","):
+    for address in (settings.management_emails or "").replace("\\n", ",").replace("\n", ",").replace(";", ",").split(","):
         address = address.strip()
         if address and "@" in address:
             recipients.add(address)
@@ -271,6 +271,6 @@ def recalculate(name):
 
 def refresh_all_health():
     """Daily job: re-evaluate day counts and status for every open project."""
-    for name in frappe.get_all("CRM Project", filters={"status": ["!=", "Completed"]}, pluck="name"):
+    for name in frappe.get_all("CRM Project", filters={"status": ["!=", "Completed"]}, pluck="name", page_length=10000):
         recalculate(name)
     frappe.db.commit()
