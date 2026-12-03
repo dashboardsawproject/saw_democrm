@@ -1,5 +1,4 @@
 import frappe
-from frappe.utils import cint
 
 
 SEG_CURRENT = {"Stuck": "red", "At Risk": "amber"}
@@ -128,10 +127,16 @@ def get_delayed_projects():
 
 @frappe.whitelist()
 def get_my_tasks():
+    """Return active tasks only from projects the current user is allowed to read."""
     user = frappe.session.user
+    visible_projects = frappe.get_list("CRM Project", fields=["name"], limit_page_length=0)
+    project_names = [row.name for row in visible_projects]
+    if not project_names:
+        return []
     return frappe.get_all(
         "CRM Project Stage",
-        filters={"owner_user": user, "status": ["in", ["In Progress", "Pending Approval"]]},
+        filters={"parent": ["in", project_names], "owner_user": user,
+                 "status": ["in", ["In Progress", "Pending Approval"]]},
         fields=["parent", "stage_no", "stage_name", "status", "start_date", "due_date"],
         order_by="due_date asc", parent_doctype="CRM Project",
     )
