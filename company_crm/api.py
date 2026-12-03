@@ -155,3 +155,76 @@ def get_my_tasks():
         fields=["parent", "stage_no", "stage_name", "status", "start_date", "due_date"],
         order_by="due_date asc", page_length=10000, parent_doctype="CRM Project",
     )
+
+
+@frappe.whitelist()
+def get_customer_directory(search=None, customer_type=None, disabled=None, start=0, page_length=50):
+    """List ERPNext Customer records the signed-in user is allowed to read."""
+    if not frappe.has_permission("Customer", "read"):
+        frappe.throw("You do not have permission to view Customer records.", frappe.PermissionError)
+
+    start = max(0, min(int(start or 0), 100000))
+    page_length = max(1, min(int(page_length or 50), 100))
+    filters = {}
+    if customer_type:
+        filters["customer_type"] = customer_type
+    if disabled in ("0", "1", 0, 1):
+        filters["disabled"] = int(disabled)
+    if search:
+        term = str(search).strip()[:100]
+        if term:
+            filters["customer_name"] = ["like", f"%{frappe.db.escape(term, percent=False)}%"]
+
+    rows = frappe.get_list(
+        "Customer",
+        filters=filters,
+        fields=["name", "customer_name", "customer_type", "customer_group",
+                "territory", "email_id", "mobile_no", "disabled", "modified"],
+        order_by="modified desc",
+        start=start,
+        page_length=page_length + 1,
+    )
+    has_more = len(rows) > page_length
+    rows = rows[:page_length]
+
+    # Count only projects visible under the CRM Project permission rules.
+    visible_projects = frappe.get_list(
+        "CRM Project",
+        fields=["customer"],
+        page_length=10000,
+    )
+    counts = {}
+    for project in visible_projects:
+        counts[project.customer] = counts.get(project.customer, 0) + 1
+    for row in rows:
+        row["project_count"] = counts.get(row.name, 0)
+
+    return {"customers": rows, "has_more": has_more, "next_start": start + len(rows)}
+
+
+@frappe.whitelist()
+def get_customer_detail(customer):
+    """Return a safe summary for one ERPNext Customer after permission checking."""
+    doc = frappe.get_doc("Customer", customer)
+    doc.check_permission("read")
+    projects = frappe.get_list(
+        "CRM Project",
+        filters={"customer": customer},
+        fields=["name", "project_name", "status", "current_stage", "progress",
+                "expected_completion", "priority", "is_demo"],
+        order_by="modified desc",
+        page_length=200,
+    )
+    return {
+        "name": doc.name,
+        "customer_name": doc.customer_name,
+        "customer_type": doc.customer_type,
+        "customer_group": doc.customer_group,
+        "territory": doc.territory,
+        "email_id": doc.email_id,
+        "mobile_no": doc.mobile_no,
+        "phone": doc.phone,
+        "website": doc.website,
+        "disabled": doc.disabled,
+        "projects": projects,
+    }
