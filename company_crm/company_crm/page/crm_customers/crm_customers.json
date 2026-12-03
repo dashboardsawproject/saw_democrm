@@ -1,0 +1,31 @@
+{
+  "doctype": "Page",
+  "name": "crm-customers",
+  "page_name": "crm-customers",
+  "title": "Customers",
+  "module": "Company CRM",
+  "standard": "Yes",
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Project Manager"
+    },
+    {
+      "role": "Management"
+    },
+    {
+      "role": "Account Manager"
+    },
+    {
+      "role": "Implementor"
+    },
+    {
+      "role": "Developer"
+    },
+    {
+      "role": "Support Team"
+    }
+  ]
+}
