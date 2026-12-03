@@ -418,3 +418,169 @@ def get_crm_report(report_type="Project Status", search=None, start=0, page_leng
             str(row.get(key) or "") for key in ("name", "project_name", "customer", "current_stage", "status")
         ).lower()]
     return {"columns": fields, "rows": rows}
+
+
+def _check_import_access(target):
+    roles = set(frappe.get_roles())
+    if not roles & {"System Manager", "Project Manager"}:
+        frappe.throw("Only System Manager or Project Manager can import CRM records.", frappe.PermissionError)
+    doctype = "Customer" if target == "Customer" else "CRM Project"
+    if not frappe.has_permission(doctype, "create"):
+        frappe.throw(f"You do not have permission to create {doctype} records.", frappe.PermissionError)
+
+
+def _parse_import_csv(csv_text):
+    import csv
+    from io import StringIO
+
+    if not isinstance(csv_text, str) or not csv_text.strip():
+        frappe.throw("Choose a CSV file first.")
+    if len(csv_text.encode("utf-8")) > 2_000_000:
+        frappe.throw("CSV file is too large. Maximum size is 2 MB.")
+
+    reader = csv.DictReader(StringIO(csv_text.lstrip("\ufeff")))
+    if not reader.fieldnames:
+        frappe.throw("The CSV file must contain a header row.")
+    headers = [str(name or "").strip().lower().replace(" ", "_") for name in reader.fieldnames]
+    if len(set(headers)) != len(headers):
+        frappe.throw("The CSV contains duplicate column headings.")
+    rows = []
+    for index, raw in enumerate(reader, start=2):
+        if index > 502:
+            frappe.throw("A maximum of 500 data rows can be imported at a time.")
+        rows.append({headers[i]: (value or "").strip() for i, value in enumerate(raw.values()) if i < len(headers)})
+    return headers, rows
+
+
+def _preview_import_rows(target, csv_text):
+    _check_import_access(target)
+    headers, rows = _parse_import_csv(csv_text)
+    if target == "Customer":
+        required = {"customer_name", "customer_type", "customer_group", "territory"}
+        allowed = required | {"email_id", "mobile_no", "website", "tax_id"}
+    elif target == "CRM Project":
+        required = {"customer", "project_name"}
+        allowed = required | {"description", "start_date", "expected_completion", "priority", "notes"}
+    else:
+        frappe.throw("Choose Customer or CRM Project as the import type.")
+
+    missing = sorted(required - set(headers))
+    unknown = sorted(set(headers) - allowed)
+    if missing:
+        frappe.throw("Missing required CSV columns: " + ", ".join(missing))
+    if unknown:
+        frappe.throw("Unsupported CSV columns: " + ", ".join(unknown))
+
+    output = []
+    seen = set()
+    for row_number, values in enumerate(rows, start=2):
+        errors, warnings = [], []
+        if target == "Customer":
+            name = values.get("customer_name", "")
+            customer_type = values.get("customer_type", "")
+            group = values.get("customer_group", "")
+            territory = values.get("territory", "")
+            if not name:
+                errors.append("Customer Name is required.")
+            if customer_type not in ("Company", "Individual"):
+                errors.append("Customer Type must be Company or Individual.")
+            if not group or not frappe.db.exists("Customer Group", {"name": group, "is_group": 0}):
+                errors.append("Customer Group must be an existing non-group Customer Group.")
+            if not territory or not frappe.db.exists("Territory", {"name": territory, "is_group": 0}):
+                errors.append("Territory must be an existing non-group Territory.")
+            key = name.casefold()
+            exists = bool(name and frappe.db.exists("Customer", {"customer_name": name}))
+        else:
+            customer = values.get("customer", "")
+            name = values.get("project_name", "")
+            if not customer or not frappe.db.exists("Customer", customer):
+                errors.append("Customer must be an existing ERPNext Customer ID.")
+            if not name:
+                errors.append("Project Name is required.")
+            priority = values.get("priority") or "Medium"
+            if priority not in ("Low", "Medium", "High", "Urgent"):
+                errors.append("Priority must be Low, Medium, High or Urgent.")
+            for date_field in ("start_date", "expected_completion"):
+                if values.get(date_field):
+                    try:
+                        getdate(values[date_field])
+                    except Exception:
+                        errors.append(f"{date_field} must be a valid date (YYYY-MM-DD).")
+            key = (customer + "|" + name).casefold()
+            exists = bool(customer and name and frappe.db.exists(
+                "CRM Project", {"customer": customer, "project_name": name}
+            ))
+
+        if key in seen:
+            warnings.append("Duplicate row in this CSV; it will be skipped.")
+            exists = True
+        seen.add(key)
+        if exists:
+            warnings.append("Matching record already exists; it will not be overwritten.")
+        output.append({
+            "row_number": row_number,
+            "values": values,
+            "status": "Error" if errors else ("Skip" if exists else "Ready"),
+            "errors": errors,
+            "warnings": warnings,
+        })
+
+    return {
+        "target": target,
+        "columns": headers,
+        "rows": output,
+        "ready": sum(1 for row in output if row["status"] == "Ready"),
+        "skipped": sum(1 for row in output if row["status"] == "Skip"),
+        "errors": sum(1 for row in output if row["status"] == "Error"),
+    }
+
+
+@frappe.whitelist()
+def preview_csv_import(target, csv_text):
+    """Validate CSV content without creating or modifying any records."""
+    return _preview_import_rows(target, csv_text)
+
+
+@frappe.whitelist()
+def import_csv_records(target, csv_text):
+    """Create validated new Customer or CRM Project records; never update existing records."""
+    preview = _preview_import_rows(target, csv_text)
+    if preview["errors"]:
+        frappe.throw(
+            f"Import stopped: {preview['errors']} row(s) contain errors. Correct the CSV and preview it again."
+        )
+
+    created, skipped = [], []
+    for row in preview["rows"]:
+        values = row["values"]
+        if row["status"] == "Skip":
+            skipped.append(row["row_number"])
+            continue
+        if target == "Customer":
+            doc = frappe.get_doc({
+                "doctype": "Customer",
+                "customer_name": values["customer_name"],
+                "customer_type": values["customer_type"],
+                "customer_group": values["customer_group"],
+                "territory": values["territory"],
+                "email_id": values.get("email_id"),
+                "mobile_no": values.get("mobile_no"),
+                "website": values.get("website"),
+                "tax_id": values.get("tax_id"),
+            })
+        else:
+            doc = frappe.get_doc({
+                "doctype": "CRM Project",
+                "customer": values["customer"],
+                "project_name": values["project_name"],
+                "description": values.get("description"),
+                "start_date": values.get("start_date") or today(),
+                "expected_completion": values.get("expected_completion"),
+                "priority": values.get("priority") or "Medium",
+                "notes": values.get("notes"),
+            })
+        doc.insert()
+        created.append(doc.name)
+
+    return {"created": created, "skipped_rows": skipped, "created_count": len(created),
+            "skipped_count": len(skipped)}
