@@ -228,3 +228,86 @@ def get_customer_detail(customer):
         "disabled": doc.disabled,
         "projects": projects,
     }
+
+
+@frappe.whitelist()
+def get_employee_directory(search=None, department=None, status=None, start=0, page_length=50):
+    """List ERPNext Employee records visible to the signed-in user."""
+    if not frappe.has_permission("Employee", "read"):
+        frappe.throw("You do not have permission to view Employee records.", frappe.PermissionError)
+
+    start = max(0, min(int(start or 0), 100000))
+    page_length = max(1, min(int(page_length or 50), 100))
+    filters = {}
+    if department:
+        filters["department"] = department
+    if status:
+        filters["status"] = status
+    if search:
+        term = str(search).strip()[:100]
+        if term:
+            filters["employee_name"] = ["like", f"%{term}%"]
+
+    rows = frappe.get_list(
+        "Employee",
+        filters=filters,
+        fields=["name", "employee_name", "department", "designation", "company",
+                "reports_to", "status", "user_id", "cell_number", "company_email"],
+        order_by="modified desc",
+        start=start,
+        page_length=page_length + 1,
+    )
+    has_more = len(rows) > page_length
+    rows = rows[:page_length]
+
+    visible_projects = frappe.get_list("CRM Project", fields=["name"], page_length=10000)
+    project_names = [row.name for row in visible_projects]
+    workload = {}
+    if project_names:
+        assignments = frappe.get_all(
+            "CRM Project Stage",
+            filters={"parent": ["in", project_names], "owner_user": ["is", "set"]},
+            fields=["owner_user"],
+            page_length=12000,
+            parent_doctype="CRM Project",
+        )
+        for assignment in assignments:
+            workload[assignment.owner_user] = workload.get(assignment.owner_user, 0) + 1
+    for row in rows:
+        row["active_stage_assignments"] = workload.get(row.user_id, 0) if row.user_id else 0
+
+    return {"employees": rows, "has_more": has_more, "next_start": start + len(rows)}
+
+
+@frappe.whitelist()
+def get_employee_detail(employee):
+    """Return a safe Employee summary and CRM stage assignments."""
+    doc = frappe.get_doc("Employee", employee)
+    doc.check_permission("read")
+    projects = []
+    if doc.user_id:
+        visible_projects = frappe.get_list("CRM Project", fields=["name"], page_length=10000)
+        project_names = [row.name for row in visible_projects]
+        if project_names:
+            assignments = frappe.get_all(
+                "CRM Project Stage",
+                filters={"parent": ["in", project_names], "owner_user": doc.user_id},
+                fields=["parent", "stage_no", "stage_name", "status", "due_date"],
+                order_by="due_date asc",
+                page_length=500,
+                parent_doctype="CRM Project",
+            )
+            projects = assignments
+    return {
+        "name": doc.name,
+        "employee_name": doc.employee_name,
+        "department": doc.department,
+        "designation": doc.designation,
+        "company": doc.company,
+        "reports_to": doc.reports_to,
+        "status": doc.status,
+        "user_id": doc.user_id,
+        "cell_number": doc.cell_number,
+        "company_email": doc.company_email,
+        "assignments": projects,
+    }
