@@ -80,8 +80,13 @@ def get_project_detail(project):
     stages = sorted(doc.stages, key=lambda r: r.stage_no)
     cur = next((r for r in stages if r.status in ("In Progress", "Pending Approval")), None)
     locked = [r for r in stages if r.status == "Locked"]
-    log = frappe.get_all("CRM Notification Log", filters={"project": project},
-                         fields=["stage_no", "status", "sent_on", "error"], order_by="sent_on desc", page_length=1)
+    # Notification logs contain delivery/error details; only expose them to roles
+    # explicitly granted read access to the log DocType.
+    log = []
+    if frappe.has_permission("CRM Notification Log", "read"):
+        log = frappe.get_list("CRM Notification Log", filters={"project": project},
+                              fields=["stage_no", "status", "sent_on"],
+                              order_by="sent_on desc", page_length=1)
     history = frappe.get_all("Comment", filters={"reference_doctype": "CRM Project", "reference_name": project,
                                                  "comment_type": ["in", ["Comment", "Info"]]},
                              fields=["content", "creation"], order_by="creation desc", page_length=15)
