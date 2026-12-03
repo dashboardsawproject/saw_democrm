@@ -1,4 +1,27 @@
 # HANDOFF
-State: session-1 app + session-2 additions merged. Not yet installed on any site.
-Checked: Python compile, JSON valid, JS syntax. NOT checked: install, migrate, UI, permissions.
-Next: backup -> push to dev branch -> deploy on Frappe Cloud test site -> /app/crm-dashboard -> Load SAMPLE/DEMO data -> send screenshots/errors.
+
+## Current branch
+- Repository: dashboardsawproject/saw_democrm
+- Working branch: crm-company-deployment
+- The main branch has not been changed by this work.
+- The custom app has not been installed on the shared Frappe Cloud site.
+
+## Implemented
+- CRM Project workflow and dashboard
+- Fixed 11-stage template validation
+- Permission-aware Customer directory using ERPNext Customer
+- Permission-aware Employee directory using ERPNext Employee
+- Customer/Employee navigation from the CRM dashboard
+- GitHub Actions static validation
+
+## Verification status
+- Latest GitHub Actions run: pending at the time of this handoff update.
+- Static checks cover Python syntax, JSON structure, JavaScript syntax, selected permission safeguards and demo-data isolation.
+- Not yet verified on a Frappe v16 runtime: app installation, migration, Desk routes, native Customer/Employee permissions, CRUD, project assignment counts or end-to-end workflow.
+- Customer and Employee pages rely on the signed-in user's existing ERPNext read permissions. Create/edit actions open the standard ERPNext forms and rely on native create/write permissions.
+
+## Next development
+1. Complete Reports, payment tracking, signoff and support handover.
+2. Build CSV/Excel import centre.
+3. Plan Vtiger migration/integration as a later phase.
+4. Perform a controlled Frappe v16 site test only after code review and explicit approval for installation.
