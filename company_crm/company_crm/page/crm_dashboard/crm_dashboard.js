@@ -41,6 +41,9 @@ class CRMDashboard {
     page.add_inner_button(__("Customers"), () => frappe.set_route("crm-customers"));
     page.add_inner_button(__("Employees"), () => frappe.set_route("crm-employees"));
     page.add_inner_button(__("Reports"), () => frappe.set_route("crm-reports"));
+    if (frappe.user.has_role("System Manager") || frappe.user.has_role("Project Manager")) {
+      page.add_inner_button(__("Import Centre"), () => frappe.set_route("crm-import-centre"));
+    }
     this.search = page.add_field({ fieldname: "q", label: __("Search"), fieldtype: "Data",
       change: () => { this.q = (this.search.get_value() || "").toLowerCase(); this.data && this.render(); } });
     this.load();
