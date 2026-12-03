@@ -97,7 +97,7 @@ jobs:
           if 'frappe.db.get_doc("CRM Settings")' in form_js:
               raise SystemExit("Project form must load singleton settings through the server API")
 
-          settings_controller = (root / "doctype/crm_settings/crm_settings.py").read_text(encoding="utf-8")
+          settings_controller = (root / "company_crm/doctype/crm_settings/crm_settings.py").read_text(encoding="utf-8")
           if "EXPECTED_STAGES" not in settings_controller or "exactly 11 stages" not in settings_controller:
               raise SystemExit("CRM Settings must enforce the fixed 11-stage workflow")
 
