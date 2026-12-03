@@ -38,8 +38,15 @@ def _customer(name, city):
     demo_name = DEMO_PREFIX + name
     existing = frappe.db.get_value("Customer", {"customer_name": demo_name}, "name")
     if existing:
-        details = frappe.db.get_value("Customer", existing, "customer_details") or ""
-        if "SAMPLE/DEMO customer (fictional)" not in details:
+        marker = frappe.db.exists(
+            "Comment",
+            {
+                "reference_doctype": "Customer",
+                "reference_name": existing,
+                "content": "SAMPLE/DEMO customer created by Company CRM.",
+            },
+        )
+        if not marker:
             frappe.throw(
                 f"Cannot use Customer '{demo_name}': it exists but is not marked as a Company CRM demo record."
             )
@@ -61,6 +68,7 @@ def _customer(name, city):
         "customer_details": f"SAMPLE/DEMO customer (fictional). City: {city}.",
     })
     doc.insert(ignore_permissions=True)
+    doc.add_comment("Info", "SAMPLE/DEMO customer created by Company CRM.")
     return doc.name
 
 
