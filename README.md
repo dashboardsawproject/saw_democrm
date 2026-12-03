@@ -27,10 +27,16 @@
 - Both directories open the standard ERPNext master form for create/edit; no parallel customer or employee master data is created
 - Dashboard navigation to Customers and Employees
 - Customer and Employee APIs check native ERPNext read permissions and CRM project visibility
+- Project payment tracking with invoice reference, currency, amount received, outstanding balance and automatic Pending/Partially Paid/Paid/Overdue status
+- Financial fields restricted to permission level 1 for System Manager, Project Manager, Account Manager and Management
+- Customer signoff and detailed support handover fields
+- Operational reports for project status, active/completed/delayed work, stage-wise progress, employee workload, payment follow-up, pending signoff and support handover
+- CSV export from the CRM Reports page
+- Daily recalculation refreshes payment overdue status as well as project health
 - CRM Settings now validates the fixed 11-stage sequence; project detail hides notification log details from users without permission
 
 ## Still not built / not verified
-- Reports, payment tracking, customer signoff and detailed support handover
+- CSV/Excel import centre and later Vtiger migration/integration
 - CSV/Excel import centre and later Vtiger migration/integration
 - Employee/customer assignment administration beyond standard ERPNext forms
 - Full Frappe Cloud install, migration, browser, permission and end-to-end tests
