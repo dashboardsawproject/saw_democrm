@@ -455,9 +455,62 @@ def _parse_import_csv(csv_text):
     return headers, rows
 
 
-def _preview_import_rows(target, csv_text):
+def _parse_import_xlsx(xlsx_base64):
+    import base64
+    from io import BytesIO
+    from openpyxl import load_workbook
+
+    if not isinstance(xlsx_base64, str) or not xlsx_base64.strip():
+        frappe.throw("Choose an Excel file first.")
+    if len(xlsx_base64) > 2_800_000:
+        frappe.throw("Excel file is too large. Maximum size is 2 MB.")
+    try:
+        raw = base64.b64decode(xlsx_base64, validate=True)
+        if len(raw) > 2_000_000:
+            frappe.throw("Excel file is too large. Maximum size is 2 MB.")
+        workbook = load_workbook(BytesIO(raw), read_only=True, data_only=True)
+    except Exception:
+        frappe.throw("The Excel file is invalid or cannot be opened. Upload a valid .xlsx workbook.")
+
+    try:
+        if not workbook.worksheets:
+            frappe.throw("The Excel workbook has no worksheet.")
+        sheet = workbook.worksheets[0]
+        iterator = sheet.iter_rows(values_only=True)
+        header_row = next(iterator, None)
+        if not header_row:
+            frappe.throw("The first worksheet must contain a header row.")
+        headers = [str(value or "").strip().lower().replace(" ", "_") for value in header_row]
+        while headers and not headers[-1]:
+            headers.pop()
+        if not headers or any(not name for name in headers):
+            frappe.throw("Excel column headings must not be blank.")
+        if len(headers) > 100 or len(set(headers)) != len(headers):
+            frappe.throw("Excel must have unique column headings and no more than 100 columns.")
+        rows = []
+        for index, values in enumerate(iterator, start=2):
+            if index > 501:
+                frappe.throw("A maximum of 500 data rows can be imported at a time.")
+            values = list(values[:len(headers)])
+            if not any(value is not None and str(value).strip() for value in values):
+                continue
+            row = {}
+            for column, value in zip(headers, values):
+                if hasattr(value, "isoformat"):
+                    value = value.isoformat()
+                row[column] = str(value).strip() if value is not None else ""
+            rows.append(row)
+        return headers, rows
+    finally:
+        workbook.close()
+
+
+def _preview_import_rows(target, content, file_type="csv"):
     _check_import_access(target)
-    headers, rows = _parse_import_csv(csv_text)
+    if file_type == "xlsx":
+        headers, rows = _parse_import_xlsx(content)
+    else:
+        headers, rows = _parse_import_csv(content)
     if target == "Customer":
         required = {"customer_name", "customer_type", "customer_group", "territory"}
         allowed = required | {"email_id", "mobile_no", "website", "tax_id"}
@@ -470,9 +523,9 @@ def _preview_import_rows(target, csv_text):
     missing = sorted(required - set(headers))
     unknown = sorted(set(headers) - allowed)
     if missing:
-        frappe.throw("Missing required CSV columns: " + ", ".join(missing))
+        frappe.throw("Missing required columns: " + ", ".join(missing))
     if unknown:
-        frappe.throw("Unsupported CSV columns: " + ", ".join(unknown))
+        frappe.throw("Unsupported columns: " + ", ".join(unknown))
 
     output = []
     seen = set()
@@ -515,23 +568,19 @@ def _preview_import_rows(target, csv_text):
             ))
 
         if key in seen:
-            warnings.append("Duplicate row in this CSV; it will be skipped.")
+            warnings.append("Duplicate row in this file; it will be skipped.")
             exists = True
         seen.add(key)
         if exists:
             warnings.append("Matching record already exists; it will not be overwritten.")
         output.append({
-            "row_number": row_number,
-            "values": values,
+            "row_number": row_number, "values": values,
             "status": "Error" if errors else ("Skip" if exists else "Ready"),
-            "errors": errors,
-            "warnings": warnings,
+            "errors": errors, "warnings": warnings,
         })
 
     return {
-        "target": target,
-        "columns": headers,
-        "rows": output,
+        "target": target, "columns": headers, "rows": output,
         "ready": sum(1 for row in output if row["status"] == "Ready"),
         "skipped": sum(1 for row in output if row["status"] == "Skip"),
         "errors": sum(1 for row in output if row["status"] == "Error"),
@@ -541,49 +590,55 @@ def _preview_import_rows(target, csv_text):
 @frappe.whitelist()
 def preview_csv_import(target, csv_text):
     """Validate CSV content without creating or modifying any records."""
-    return _preview_import_rows(target, csv_text)
+    return _preview_import_rows(target, csv_text, "csv")
 
 
 @frappe.whitelist()
-def import_csv_records(target, csv_text):
-    """Create validated new Customer or CRM Project records; never update existing records."""
-    preview = _preview_import_rows(target, csv_text)
+def preview_excel_import(target, xlsx_base64):
+    """Validate the first worksheet of an XLSX workbook without creating records."""
+    return _preview_import_rows(target, xlsx_base64, "xlsx")
+
+
+def _create_import_records(preview):
     if preview["errors"]:
         frappe.throw(
-            f"Import stopped: {preview['errors']} row(s) contain errors. Correct the CSV and preview it again."
+            f"Import stopped: {preview['errors']} row(s) contain errors. Correct the file and preview it again."
         )
-
     created, skipped = [], []
     for row in preview["rows"]:
         values = row["values"]
         if row["status"] == "Skip":
             skipped.append(row["row_number"])
             continue
-        if target == "Customer":
+        if preview["target"] == "Customer":
             doc = frappe.get_doc({
-                "doctype": "Customer",
-                "customer_name": values["customer_name"],
-                "customer_type": values["customer_type"],
-                "customer_group": values["customer_group"],
-                "territory": values["territory"],
-                "email_id": values.get("email_id"),
-                "mobile_no": values.get("mobile_no"),
-                "website": values.get("website"),
+                "doctype": "Customer", "customer_name": values["customer_name"],
+                "customer_type": values["customer_type"], "customer_group": values["customer_group"],
+                "territory": values["territory"], "email_id": values.get("email_id"),
+                "mobile_no": values.get("mobile_no"), "website": values.get("website"),
                 "tax_id": values.get("tax_id"),
             })
         else:
             doc = frappe.get_doc({
-                "doctype": "CRM Project",
-                "customer": values["customer"],
-                "project_name": values["project_name"],
-                "description": values.get("description"),
+                "doctype": "CRM Project", "customer": values["customer"],
+                "project_name": values["project_name"], "description": values.get("description"),
                 "start_date": values.get("start_date") or today(),
                 "expected_completion": values.get("expected_completion"),
-                "priority": values.get("priority") or "Medium",
-                "notes": values.get("notes"),
+                "priority": values.get("priority") or "Medium", "notes": values.get("notes"),
             })
         doc.insert()
         created.append(doc.name)
-
     return {"created": created, "skipped_rows": skipped, "created_count": len(created),
             "skipped_count": len(skipped)}
+
+
+@frappe.whitelist()
+def import_csv_records(target, csv_text):
+    """Create validated new Customer or CRM Project records; never update existing records."""
+    return _create_import_records(_preview_import_rows(target, csv_text, "csv"))
+
+
+@frappe.whitelist()
+def import_excel_records(target, xlsx_base64):
+    """Create validated new Customer or CRM Project records from XLSX; never update existing records."""
+    return _create_import_records(_preview_import_rows(target, xlsx_base64, "xlsx"))
