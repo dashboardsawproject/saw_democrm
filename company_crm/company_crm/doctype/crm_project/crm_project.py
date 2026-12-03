@@ -10,7 +10,10 @@ ALLOWED_MOVES = {
     ("Pending Approval", "In Progress"),   # authorised person sends back
 }
 HEADER_FIELDS = ["customer", "project_name", "description", "scope", "project_lead", "account_manager",
-                 "implementor", "developer", "start_date", "expected_completion", "priority"]
+                 "implementor", "developer", "start_date", "expected_completion", "priority", "notes", "delay_reason"]
+SYSTEM_FIELDS = ["status", "current_stage", "current_owner", "current_owner_name", "progress", "days_in_stage",
+                 "expected_days", "delay_days", "health_reason", "waiting_on", "handover_date", "handover_by",
+                 "last_notification", "is_demo"]
 LOCKED_STAGE_FIELDS = ["stage_no", "stage_name"]
 EDITABLE_BY_OWNER = ["completion_notes", "waiting_on"]
 ADMIN_STAGE_FIELDS = ["owner_user", "owner_name", "due_date", "planned_days"]
@@ -65,6 +68,11 @@ class CRMProject(Document):
             return
         user = frappe.session.user
         admin = _is_admin(user)
+
+        # These fields are computed or controlled by the server, never by a form/API save.
+        for field in SYSTEM_FIELDS:
+            if self.has_value_changed(field):
+                self.set(field, before.get(field))
 
         if not admin:
             for f in HEADER_FIELDS:
