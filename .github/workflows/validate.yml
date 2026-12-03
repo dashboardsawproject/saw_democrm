@@ -115,6 +115,15 @@ jobs:
           detail_api = api[api.find("def get_project_detail"):api.find("def load_demo_data")]
           if 'frappe.has_permission("CRM Notification Log", "read")' not in detail_api:
               raise SystemExit("Project detail API must respect notification log permissions")
+          if "def calculate_payment" not in controller or "received > amount" not in controller:
+              raise SystemExit("Project payment validation is missing")
+          project_doc = next(data for path, data in parsed.items() if path.name == "crm_project.json")
+          finance_fields = {"invoice_ref", "invoice_amount", "amount_received", "outstanding_amount", "payment_status"}
+          finance_levels = {field.get("fieldname"): field.get("permlevel", 0) for field in project_doc.get("fields", [])}
+          if any(finance_levels.get(field) != 1 for field in finance_fields):
+              raise SystemExit("Financial fields must be restricted to permission level 1")
+          if "def get_crm_report(" not in api or "Payment Follow-up" not in api:
+              raise SystemExit("Payment and operational CRM reports are missing")
           print("Validated server-managed field protection, fixed workflow, permission checks and Frappe v16 query patterns.")
           PY
 
