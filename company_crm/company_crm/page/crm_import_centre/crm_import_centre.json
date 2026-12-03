@@ -1,0 +1,16 @@
+{
+  "doctype": "Page",
+  "name": "crm-import-centre",
+  "page_name": "crm-import-centre",
+  "title": "Import Centre",
+  "module": "Company CRM",
+  "standard": "Yes",
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Project Manager"
+    }
+  ]
+}
