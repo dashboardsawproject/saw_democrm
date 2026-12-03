@@ -112,7 +112,7 @@ def get_project_detail(project):
             "locked": [f"{r.stage_no}. {r.stage_name}" for r in locked],
             "last_notification": log[0] if log else None,
             "last_activity": str(version[0].creation) if version else None,
-            "history": history, "tasks": tasks}
+            "history": history, "tasks": tasks,\n            "invoice_ref": doc.invoice_ref, "invoice_date": str(doc.invoice_date or ""),\n            "currency": doc.currency, "invoice_amount": doc.invoice_amount,\n            "amount_received": doc.amount_received, "outstanding_amount": doc.outstanding_amount,\n            "payment_due_date": str(doc.payment_due_date or ""),\n            "payment_follow_up_date": str(doc.payment_follow_up_date or ""),\n            "payment_status": doc.payment_status, "payment_notes": doc.payment_notes,\n            "signoff_status": doc.signoff_status, "signoff_date": str(doc.signoff_date or ""),\n            "signoff_customer_rep": doc.signoff_customer_rep, "signoff_attachment": doc.signoff_attachment,\n            "signoff_comments": doc.signoff_comments, "handover_team": doc.handover_team,\n            "handover_summary": doc.handover_summary, "deployment_details": doc.deployment_details,\n            "known_issues": doc.known_issues, "pending_items": doc.pending_items,\n            "support_contact": doc.support_contact, "handover_document": doc.handover_document,\n            "handover_confirmed": doc.handover_confirmed}
 
 
 @frappe.whitelist()
