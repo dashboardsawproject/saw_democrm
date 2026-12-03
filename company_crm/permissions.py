@@ -13,7 +13,10 @@ def project_query(user=None):
     esc = frappe.db.escape(user)
     conds = []
     if "Support Team" in roles:
-        conds.append("`tabCRM Project`.status = 'Completed'")
+        conds.append(
+            "`tabCRM Project`.status = 'Completed' "
+            "and `tabCRM Project`.handover_date is not null"
+        )
     if roles & {"Implementor", "Developer"}:
         conds.append(f"`tabCRM Project`.implementor = {esc}")
         conds.append(f"`tabCRM Project`.developer = {esc}")
@@ -31,7 +34,8 @@ def project_has_permission(doc, ptype=None, user=None, **kwargs):
     roles = set(frappe.get_roles(user))
     if roles & FULL_VIEW:
         return True
-    if "Support Team" in roles and doc.status == "Completed":
+    if ("Support Team" in roles and doc.status == "Completed"
+            and doc.handover_date):
         return True
     if roles & {"Implementor", "Developer"}:
         if user in (doc.implementor, doc.developer):
