@@ -97,7 +97,7 @@ class CRMDashboard {
     const dot = { Closed: C_SEG.green, Stuck: C_SEG.red, Locked: C_SEG.grey, "In Progress": C_SEG.blue, "Pending Approval": C_SEG.amber };
     const done = p.status === "Completed";
     const ln = p.last_notification;
-    const hist = (p.history || []).map((h) => `<div style="margin:4px 0;font-size:12px"><span class="text-muted">${esc(h.creation.slice(0, 16))}</span> ${h.content}</div>`).join("") || `<span class="text-muted">${__("No comments yet.")}</span>`;
+    const hist = (p.history || []).map((h) => `<div style="margin:4px 0;font-size:12px"><span class="text-muted">${esc(h.creation.slice(0, 16))}</span> ${esc(h.content)}</div>`).join("") || `<span class="text-muted">${__("No comments yet.")}</span>`;
     this.$main.html(`<button class="btn btn-default btn-sm crm-back">&larr; ${__("All projects")}</button>
       <h3 style="margin:12px 0 2px">${esc(p.project_name)}${p.is_demo ? '<span class="crm-demo">DEMO</span>' : ""}</h3>
       <div class="text-muted">${esc(p.customer)} | ${p.progress || 0}% (${p.closed}/11) | <span class="crm-pill" style="background:${col}">${esc(p.status)}</span> |
