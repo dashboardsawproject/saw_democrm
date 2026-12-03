@@ -192,18 +192,28 @@ def cint_(v):
 
 
 def _recipients(doc, stage_row):
-    s = frappe.get_single("CRM Settings")
-    out = []
-    pairs = [(s.notify_lead, doc.project_lead), (s.notify_account_manager, doc.account_manager),
-             (s.notify_implementor, doc.implementor), (s.notify_developer, doc.developer),
-             (s.notify_stage_owner, stage_row.owner_user)]
-    for flag, user in pairs:
-        if flag and user:
-            out.append(frappe.db.get_value("User", user, "email") or user)
-    for e in (s.management_emails or "").replace("\n", ",").split(","):
-        if e.strip():
-            out.append(e.strip())
-    return sorted(set(out))
+    """Return configured, usable email addresses only (never User IDs)."""
+    settings = frappe.get_single("CRM Settings")
+    recipients = set()
+    pairs = [
+        (settings.notify_lead, doc.project_lead),
+        (settings.notify_account_manager, doc.account_manager),
+        (settings.notify_implementor, doc.implementor),
+        (settings.notify_developer, doc.developer),
+        (settings.notify_stage_owner, stage_row.owner_user),
+    ]
+    for enabled, user in pairs:
+        if not enabled or not user:
+            continue
+        email = frappe.db.get_value("User", user, "email")
+        if email and "@" in email:
+            recipients.add(email.strip())
+
+    for address in (settings.management_emails or "").replace("\\n", ",").split(","):
+        address = address.strip()
+        if address and "@" in address:
+            recipients.add(address)
+    return sorted(recipients)
 
 
 def send_closure_email(doc, stage_no):
