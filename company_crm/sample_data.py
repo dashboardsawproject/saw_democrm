@@ -1,12 +1,11 @@
 """Idempotent SAMPLE/DEMO loader for CRM Project.
 
-Run: bench --site <site> execute company_crm.sample_data.load   (or dashboard button, System Manager)
-Creates only NEW records flagged is_demo; existing records are never edited or deleted.
-Stage owners are fictional names stored as text (no User/Employee accounts are created).
-Dates, days-in-stage and health are computed from real dates, nothing is hardcoded.
+Creates clearly-prefixed demo Customers and demo CRM Projects only.
+Never attaches demo projects to an existing ordinary Customer record.
+Stage owners are fictional display names; no User/Employee accounts are created.
 """
 import frappe
-from frappe.utils import add_days, getdate, now_datetime, today
+from frappe.utils import add_days, getdate, today
 
 from company_crm.company_crm.doctype.crm_project.crm_project import recalculate
 from company_crm.install import DEFAULT_STAGES
@@ -16,7 +15,6 @@ OWNERS = {1: "Rohan Patil", 2: "Karan Desai", 3: "Priya Nair", 4: "Rohan Patil",
 CUSTOMERS = {"ABC Traders": "Mumbai", "Nova Manufacturing": "Pune", "Bright Retail Solutions": "Bengaluru",
              "Zenith Foods": "Mumbai", "Bluewave Technologies": "Hyderabad", "Sharma Steels": "Delhi",
              "Mehta Exports": "Ahmedabad", "Patel Pharma": "Vadodara", "Kiran Textiles": "Surat"}
-# (project, customer, current stage (0 = completed), days in stage, planned days for that stage, waiting on, follow-up note)
 PROJECTS = [
     ("Excel Integration", "ABC Traders", 4, 9, 3, "Customer UAT access", "Customer has not shared UAT server access; reminders sent."),
     ("Invoice Print TDL", "Kiran Textiles", 8, 12, 5, "Customer payment approval", "Invoice is with the customer's accounts team."),
@@ -33,73 +31,122 @@ PROJECTS = [
     ("Tally Migration", "ABC Traders", 0, 0, 0, None, None),
 ]
 
+DEMO_PREFIX = "DEMO - "
+
 
 def _customer(name, city):
-    existing = frappe.db.get_value("Customer", {"customer_name": name})
+    demo_name = DEMO_PREFIX + name
+    existing = frappe.db.get_value("Customer", {"customer_name": demo_name}, "name")
     if existing:
+        details = frappe.db.get_value("Customer", existing, "customer_details") or ""
+        if "SAMPLE/DEMO customer (fictional)" not in details:
+            frappe.throw(
+                f"Cannot use Customer '{demo_name}': it exists but is not marked as a Company CRM demo record."
+            )
         return existing
-    group = frappe.db.get_single_value("Selling Settings", "customer_group") or frappe.db.get_value("Customer Group", {"is_group": 0})
-    terr = frappe.db.get_single_value("Selling Settings", "territory") or frappe.db.get_value("Territory", {"is_group": 0})
-    doc = frappe.get_doc({"doctype": "Customer", "customer_name": name, "customer_type": "Company",
-                          "customer_group": group, "territory": terr,
-                          "customer_details": f"SAMPLE/DEMO customer (fictional). City: {city}."})
+
+    group = (frappe.db.get_single_value("Selling Settings", "customer_group")
+             or frappe.db.get_value("Customer Group", {"is_group": 0}, "name"))
+    territory = (frappe.db.get_single_value("Selling Settings", "territory")
+                 or frappe.db.get_value("Territory", {"is_group": 0}, "name"))
+    if not group or not territory:
+        frappe.throw("ERPNext needs a non-group Customer Group and Territory before demo Customers can be created.")
+
+    doc = frappe.get_doc({
+        "doctype": "Customer",
+        "customer_name": demo_name,
+        "customer_type": "Company",
+        "customer_group": group,
+        "territory": territory,
+        "customer_details": f"SAMPLE/DEMO customer (fictional). City: {city}.",
+    })
     doc.insert(ignore_permissions=True)
     return doc.name
 
 
 def load():
-    template = {i: d for i, (_n, d) in enumerate(DEFAULT_STAGES, 1)}
+    template = {i: days for i, (_name, days) in enumerate(DEFAULT_STAGES, 1)}
     created, skipped = [], []
-    for pname, cust, cur, days, pdays, waiting, note in PROJECTS:
-        customer_name = frappe.db.get_value("Customer", {"customer_name": cust})
-        if customer_name and frappe.db.exists("CRM Project", {"customer": customer_name, "project_name": pname}):
-            skipped.append(pname)
+    for project_name, customer_label, current, days, current_plan, waiting, note in PROJECTS:
+        customer = _customer(customer_label, CUSTOMERS[customer_label])
+        if frappe.db.exists("CRM Project", {"customer": customer, "project_name": project_name}):
+            skipped.append(project_name)
             continue
-        customer = _customer(cust, CUSTOMERS[cust])
+
         planned = dict(template)
-        if cur:
-            planned[cur] = pdays
-        stop = cur if cur else 12  # stages before this one are closed
-        start = add_days(today(), -(days + sum(planned[n] for n in range(1, stop) if n <= 11)) if cur
+        if current:
+            planned[current] = current_plan
+        stop = current if current else 12
+        elapsed_before_current = sum(planned[n] for n in range(1, stop) if n <= 11)
+        start = add_days(today(), -(days + elapsed_before_current) if current
                          else -(20 + sum(planned.values())))
         total = sum(planned.values())
         doc = frappe.get_doc({
-            "doctype": "CRM Project", "customer": customer, "project_name": pname, "is_demo": 1,
-            "description": f"SAMPLE/DEMO project: {pname} for {cust}.",
+            "doctype": "CRM Project",
+            "customer": customer,
+            "project_name": project_name,
+            "is_demo": 1,
+            "description": f"SAMPLE/DEMO project: {project_name} for {customer_label}.",
             "scope": "SAMPLE/DEMO scope - fictional data for demonstration.",
-            "start_date": start, "expected_completion": add_days(start, total), "priority": "Medium",
-            "notes": "SAMPLE/DEMO record", "delay_reason": note,
-            "stages": ([{"stage_no": cur, "planned_days": pdays}] if cur else []),
+            "start_date": start,
+            "expected_completion": add_days(start, total),
+            "priority": "Medium",
+            "notes": "SAMPLE/DEMO record",
+            "delay_reason": note,
+            "stages": ([{"stage_no": current, "planned_days": current_plan}] if current else []),
         })
         doc.insert(ignore_permissions=True)
+
         cursor = getdate(start)
-        for row in sorted(doc.stages, key=lambda r: r.stage_no):
-            n = row.stage_no
-            p = planned[n]
-            vals = {"owner_name": OWNERS[n], "planned_days": p, "start_date": None, "completed_on": None,
-                    "approved_by": None, "waiting_on": None, "completion_notes": None,
-                    "due_date": add_days(cursor, p)}
-            if cur == 0 or n < cur:
-                vals.update(status="Closed", start_date=cursor, completed_on=add_days(cursor, p),
-                            approved_by="Administrator", completion_notes="SAMPLE/DEMO closure")
-            elif n == cur:
-                vals.update(status="In Progress", start_date=cursor, waiting_on=waiting)
+        for row in sorted(doc.stages, key=lambda item: item.stage_no):
+            number = row.stage_no
+            duration = planned[number]
+            values = {
+                "owner_name": OWNERS[number],
+                "planned_days": duration,
+                "start_date": None,
+                "completed_on": None,
+                "approved_by": None,
+                "waiting_on": None,
+                "completion_notes": None,
+                "due_date": add_days(cursor, duration),
+            }
+            if current == 0 or number < current:
+                values.update(
+                    status="Closed",
+                    start_date=cursor,
+                    completed_on=add_days(cursor, duration),
+                    approved_by="Administrator",
+                    completion_notes="SAMPLE/DEMO closure",
+                )
+            elif number == current:
+                values.update(status="In Progress", start_date=cursor, waiting_on=waiting)
             else:
-                vals.update(status="Locked")
-            frappe.db.set_value("CRM Project Stage", row.name, vals, update_modified=False)
-            if vals["status"] == "Closed":
-                closed_at = f"{add_days(cursor, p)} 12:00:00"
-                frappe.get_doc({"doctype": "CRM Notification Log", "project": doc.name, "stage_no": n,
-                                "status": "Demo", "sent_on": closed_at, "recipients": "",
-                                "error": "SAMPLE/DEMO record - no email was sent."}).insert(ignore_permissions=True)
-            cursor = add_days(cursor, p)
-            cursor = getdate(cursor)
-        if cur == 0:
-            frappe.db.set_value("CRM Project", doc.name, {"handover_date": cursor, "handover_by": "Administrator"},
-                                update_modified=False)
+                values.update(status="Locked")
+
+            frappe.db.set_value("CRM Project Stage", row.name, values, update_modified=False)
+            if values["status"] == "Closed":
+                frappe.get_doc({
+                    "doctype": "CRM Notification Log",
+                    "project": doc.name,
+                    "stage_no": number,
+                    "status": "Demo",
+                    "sent_on": f"{add_days(cursor, duration)} 12:00:00",
+                    "recipients": "",
+                    "error": "SAMPLE/DEMO record - no email was sent.",
+                }).insert(ignore_permissions=True)
+            cursor = getdate(add_days(cursor, duration))
+
+        if current == 0:
+            frappe.db.set_value(
+                "CRM Project", doc.name,
+                {"handover_date": cursor, "handover_by": "Administrator"},
+                update_modified=False,
+            )
         if note:
             doc.add_comment("Comment", f"Follow-up: {note}")
         recalculate(doc.name)
-        created.append(pname)
+        created.append(project_name)
+
     frappe.db.commit()
     return {"created": created, "already_existed": skipped}
