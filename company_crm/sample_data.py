@@ -43,7 +43,7 @@ def _customer(name, city):
             {
                 "reference_doctype": "Customer",
                 "reference_name": existing,
-                "content": "SAMPLE/DEMO customer created by Company CRM.",
+                "content": ["like", "%SAMPLE/DEMO customer created by Company CRM.%"],
             },
         )
         if not marker:
