@@ -124,7 +124,8 @@ def get_project_detail(project):
             "payment_follow_up_date": str(doc.payment_follow_up_date or "") if can_view_finance else "",
             "payment_status": doc.payment_status if can_view_finance else None,
             "payment_notes": doc.payment_notes if can_view_finance else None,
-            "signoff_status": doc.signoff_status, "signoff_date": str(doc.signoff_date or ""),\n            "signoff_customer_rep": doc.signoff_customer_rep, "signoff_attachment": doc.signoff_attachment,\n            "signoff_comments": doc.signoff_comments, "handover_team": doc.handover_team,\n            "handover_summary": doc.handover_summary, "deployment_details": doc.deployment_details,\n            "known_issues": doc.known_issues, "pending_items": doc.pending_items,\n            "support_contact": doc.support_contact, "handover_document": doc.handover_document,\n            "handover_confirmed": doc.handover_confirmed}
+            "signoff_status": doc.signoff_status, "signoff_date": str(doc.signoff_date or ""),
+            "signoff_customer_rep": doc.signoff_customer_rep, "signoff_attachment": doc.signoff_attachment,\n            "signoff_comments": doc.signoff_comments, "handover_team": doc.handover_team,\n            "handover_summary": doc.handover_summary, "deployment_details": doc.deployment_details,\n            "known_issues": doc.known_issues, "pending_items": doc.pending_items,\n            "support_contact": doc.support_contact, "handover_document": doc.handover_document,\n            "handover_confirmed": doc.handover_confirmed}
 
 
 @frappe.whitelist()
