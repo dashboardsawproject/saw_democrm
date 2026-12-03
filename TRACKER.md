@@ -18,7 +18,8 @@ Statuses: Not Started | In Progress | Implemented | Tested | Verified | Blocked.
 | 12 | Customer directory using ERPNext Customer records; linked CRM project history | Implemented | api.py, crm_customers page | Uses standard Customer forms; native Customer permissions and site testing required |
 | 13 | Payment tracking, balance validation, signoff and support handover fields | Implemented | CRM Project DocType, crm_project.py, api.py | Finance fields permission level 1; site workflow and accounting review required |
 | 14 | Operational reports (status, delayed, stage-wise, workload, payment, signoff, handover) + CSV export | Implemented | api.get_crm_report, crm_reports page | Static CI only; site permission and export testing required |
-| 15 | CSV import centre for Customer and CRM Project with preview, validation, duplicate skip and no-overwrite | Implemented | api.py, crm_import_centre page | Manager-only; CSV site tests required; XLSX and Vtiger remain later |
-| 16 | XLSX/Excel import and Vtiger migration/integration | Not Started | - | CSV import is the first supported format; Vtiger API/export access and field mapping must be confirmed later |
+| 15 | CSV import centre for Customer and CRM Project with preview, validation, duplicate skip and no-overwrite | Implemented | api.py, crm_import_centre page | Manager-only; CSV site tests required |
+| 16 | XLSX/Excel import for Customer and CRM Project | Implemented | api.py, crm_import_centre page, pyproject.toml | First worksheet, 500 rows / 2 MB, preview before import, duplicate skip and no-overwrite; runtime tests pending |
+| 17 | Vtiger migration/integration | Not Started | - | Confirm available Vtiger export/API access, field mapping and duplicate rules before implementation |
 
 Notes: demo notification rows have status "Demo" (no email sent). Stage owners in demo data are fictional names (owner_name field), no logins created. Customer and Employee directories reuse ERPNext standard records and do not create duplicate CRM master records. GitHub CI checks syntax, JSON, page scripts and selected static safeguards; it is not an ERPNext runtime test.
