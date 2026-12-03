@@ -102,7 +102,7 @@ def get_project_detail(project):
                       "planned_days": r.planned_days, "start_date": str(r.start_date or ""),
                       "due_date": str(r.due_date or ""), "completed_on": str(r.completed_on or ""),
                       "waiting_on": r.waiting_on})
-    return {"name": doc.name, "project_name": doc.project_name, "customer": doc.customer, "status": doc.status,
+    can_view_finance = bool(set(frappe.get_roles()) & {"System Manager", "Project Manager", "Account Manager", "Management"})\n    return {"name": doc.name, "project_name": doc.project_name, "customer": doc.customer, "status": doc.status,
             "is_demo": doc.is_demo, "progress": doc.progress, "closed": sum(1 for r in stages if r.status == "Closed"),
             "current_no": cur.stage_no if cur else None, "current_name": cur.stage_name if cur else None,
             "days": doc.days_in_stage, "planned": doc.expected_days, "delay_days": doc.delay_days,
