@@ -5,6 +5,9 @@
 - Working branch: crm-company-deployment
 - The main branch has not been changed by this work.
 - The custom app has not been installed on the shared Frappe Cloud site.
+- Deployment preparation is isolated on `cloud-deployment-prep`; `crm-company-deployment` and `main` are preserved.
+- Custom singleton settings use `Company CRM Settings` to avoid collision with ERPNext's native `CRM Settings` DocType.
+- Cloud installation must target a dedicated site controlled by the user; do not install on the shared team site.
 
 ## Implemented
 - CRM Project workflow and dashboard
