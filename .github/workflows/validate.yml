@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - crm-company-deployment
+      - cloud-deployment-prep
   workflow_dispatch:
 
 jobs:
