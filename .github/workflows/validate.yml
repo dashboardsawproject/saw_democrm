@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - crm-company-deployment
+      - cloud-deployment-prep
   pull_request:
     branches:
       - crm-company-deployment
@@ -61,7 +62,7 @@ jobs:
           required = {
               "crm_project.json": "CRM Project",
               "crm_project_stage.json": "CRM Project Stage",
-              "crm_settings.json": "CRM Settings",
+              "company_crm_settings.json": "Company CRM Settings",
               "crm_notification_log.json": "CRM Notification Log",
               "crm_stage_template_item.json": "CRM Stage Template Item",
               "crm_dashboard.json": None,
@@ -113,12 +114,12 @@ jobs:
                   raise SystemExit(f"Legacy pagination argument found in {path}")
 
           form_js = (root / "company_crm/doctype/crm_project/crm_project.js").read_text(encoding="utf-8")
-          if 'frappe.db.get_doc("CRM Settings")' in form_js:
+          if 'frappe.db.get_doc("Company CRM Settings")' in form_js:
               raise SystemExit("Project form must load singleton settings through the server API")
 
-          settings_controller = (root / "company_crm/doctype/crm_settings/crm_settings.py").read_text(encoding="utf-8")
+          settings_controller = (root / "company_crm/doctype/company_crm_settings/company_crm_settings.py").read_text(encoding="utf-8")
           if "EXPECTED_STAGES" not in settings_controller or "exactly 11 stages" not in settings_controller:
-              raise SystemExit("CRM Settings must enforce the fixed 11-stage workflow")
+              raise SystemExit("Company CRM Settings must enforce the fixed 11-stage workflow")
 
           detail_api = api[api.find("def get_project_detail"):api.find("def load_demo_data")]
           if 'frappe.has_permission("CRM Notification Log", "read")' not in detail_api:
