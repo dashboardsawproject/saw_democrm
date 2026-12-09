@@ -41,7 +41,7 @@ class CRMProject(Document):
             frappe.throw(_("Project '{0}' already exists for {1}.").format(self.project_name, self.customer))
         supplied = {cint_(r.stage_no): r for r in self.get("stages") or []}
         self.set("stages", [])
-        template = frappe.get_single("CRM Settings").get("stage_template") or []
+        template = frappe.get_single("Company CRM Settings").get("stage_template") or []
         items = [(t.stage_no, t.stage_name, t.default_owner, t.planned_days or 3) for t in
                  sorted(template, key=lambda t: t.stage_no)] or \
                 [(i, n, None, 3) for i, n in enumerate(FALLBACK_STAGES, 1)]
@@ -195,7 +195,7 @@ class CRMProject(Document):
             self.days_in_stage = self.expected_days = self.delay_days = 0
             self.waiting_on, self.health_reason = None, "All 11 stages are closed."
             return
-        mult = frappe.get_single("CRM Settings").stuck_multiplier or 2
+        mult = frappe.get_single("Company CRM Settings").stuck_multiplier or 2
         planned = max(int(cur.planned_days or 1), 1)
         days = max(date_diff(today(), cur.start_date or self.start_date or today()), 0)
         self.current_stage = f"{cur.stage_no}. {cur.stage_name}"
@@ -235,7 +235,7 @@ def cint_(v):
 
 def _recipients(doc, stage_row):
     """Return configured, usable email addresses only (never User IDs)."""
-    settings = frappe.get_single("CRM Settings")
+    settings = frappe.get_single("Company CRM Settings")
     recipients = set()
     pairs = [
         (settings.notify_lead, doc.project_lead),
