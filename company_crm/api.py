@@ -8,7 +8,7 @@ SEG_CURRENT = {"Stuck": "red", "At Risk": "amber"}
 @frappe.whitelist()
 def get_stage_template():
     """Return only the non-sensitive fields needed to initialise a new project form."""
-    settings = frappe.get_single("CRM Settings")
+    settings = frappe.get_single("Company CRM Settings")
     return [
         {"stage_no": row.stage_no, "stage_name": row.stage_name, "planned_days": row.planned_days}
         for row in sorted(settings.get("stage_template") or [], key=lambda item: item.stage_no)
