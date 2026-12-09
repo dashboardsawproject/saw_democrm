@@ -4,7 +4,7 @@ Statuses: Not Started | In Progress | Implemented | Tested | Verified | Blocked.
 
 | ID | Feature | Status | Where | Evidence / remaining |
 |---|---|---|---|---|
-| 1 | CRM Project + 11 auto-generated stages (template in CRM Settings) | Implemented | crm_project.py | Not run on site |
+| 1 | CRM Project + 11 auto-generated stages (template in Company CRM Settings) | Implemented | crm_project.py | Not run on site |
 | 2 | Backend sequence: submit -> approve -> next unlocks; no skipping/reopening | Implemented | crm_project.py enforce_workflow | Site test needed |
 | 3 | Closure emails + log, no duplicates | Implemented | crm_project.py send_closure_email | Needs Email Account + recipients |
 | 4 | Health (On Track/At Risk/Stuck), daily refresh | Implemented | calculate_health, recalculate | Logic matches sample spec on paper |
