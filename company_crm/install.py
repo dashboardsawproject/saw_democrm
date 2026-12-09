@@ -19,7 +19,7 @@ def create_roles():
 def after_install():
     create_roles()
 
-    settings = frappe.get_single("CRM Settings")
+    settings = frappe.get_single("Company CRM Settings")
     if not settings.stage_template:
         for i, (name, days) in enumerate(DEFAULT_STAGES, start=1):
             settings.append("stage_template", {"stage_no": i, "stage_name": name, "planned_days": days})
