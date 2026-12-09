@@ -1,7 +1,7 @@
 # Company CRM (Frappe + ERPNext)
 
 ## What is built (Session 1)
-- CRM Project with 11 auto-generated stages (template editable in CRM Settings)
+- CRM Project with 11 auto-generated stages (template editable in Company CRM Settings)
 - Server-side strict sequence: submit -> approve -> next stage unlocks (all in validate, not frontend)
 - Closure emails (configurable recipients, duplicate-proof, success/failure log)
 - Health: On Track / At Risk / Stuck by configurable rule + daily refresh
@@ -38,6 +38,10 @@
 - Explicit confirmation required; existing records are skipped and never overwritten; 500-row / 2 MB limits
 - XLSX support uses the declared openpyxl dependency; download the CSV template and open/save it in Excel if a template is needed
 - CRM Settings now validates the fixed 11-stage sequence; project detail hides notification log details from users without permission
+
+## ERPNext compatibility note
+- The custom singleton DocType is `Company CRM Settings`; ERPNext owns the native `CRM Settings` DocType. Do not rename the custom DocType back to `CRM Settings`.
+- Install first on a dedicated test site running Frappe/ERPNext v16. Do not install on a shared site without explicit site-owner approval and a backup.
 
 ## Still not built / not verified
 - Vtiger migration/integration (requires Vtiger export/API access and field mapping)
