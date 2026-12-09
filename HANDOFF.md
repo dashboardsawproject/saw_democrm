@@ -2,7 +2,8 @@
 
 ## Current branch
 - Repository: dashboardsawproject/saw_democrm
-- Working branch: crm-company-deployment
+- Original development branch: crm-company-deployment
+- Deployment preparation branch: cloud-deployment-prep
 - The main branch has not been changed by this work.
 - The custom app has not been installed on the shared Frappe Cloud site.
 - Deployment preparation is isolated on `cloud-deployment-prep`; `crm-company-deployment` and `main` are preserved.
